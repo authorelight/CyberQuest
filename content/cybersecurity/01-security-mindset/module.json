@@ -1,0 +1,43 @@
+{
+  "title": "The Security Mindset",
+  "summary": "Think like an adversary to understand risk, engineer like a defender to eliminate it, and always operate strictly within authorized scope.",
+  "line": "foundations",
+  "level": "beginner",
+  "outcomes": [
+    "Classify security risks using the CIA triad (Confidentiality, Integrity, Availability)",
+    "Distinguish authorized ethical hacking from unauthorized activity using Rules of Engagement",
+    "Identify an application's attack surface and trust boundaries",
+    "Run safe diagnostic commands in the simulated lab terminal and Python sandbox"
+  ],
+  "lessons": [
+    {
+      "id": "cia-and-threat-models",
+      "title": "CIA Triad & Threat Modeling",
+      "summary": "Learn the three pillars of information security and how defenders map threats before writing code.",
+      "minutes": 15
+    },
+    {
+      "id": "ethics-and-rules-of-engagement",
+      "title": "Ethics, Law & Rules of Engagement",
+      "summary": "Understand written authorization, scope boundaries, and responsible disclosure.",
+      "minutes": 15
+    },
+    {
+      "id": "attack-surfaces",
+      "title": "Mapping an Attack Surface",
+      "summary": "Identify entry points, exposed services, and trust boundaries in modern systems.",
+      "minutes": 18
+    },
+    {
+      "id": "lab-safety-and-tooling",
+      "title": "Safe Labs & Methodology",
+      "summary": "Practice using the simulated lab shell and Python sandbox safely.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Scope Guard",
+  "gameSummary": "Write Python checks to enforce Rules of Engagement and classify security incidents.",
+  "cheatsheet": "cheatsheet.md"
+}

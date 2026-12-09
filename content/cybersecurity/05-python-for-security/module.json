@@ -1,0 +1,43 @@
+{
+  "title": "Python for Security Automation",
+  "summary": "Parse structured logs, extract Indicators of Compromise (IOCs) with regex, handle JSON telemetry, and automate defensive audits.",
+  "line": "web-and-crypto",
+  "level": "intermediate",
+  "outcomes": [
+    "Parse raw authentication and web server logs into structured Python records",
+    "Use regular expressions to extract IP addresses, hashes, and domains safely",
+    "Process JSON security alerts and summarize top offenders",
+    "Write repeatable defensive audit scripts that run in the browser"
+  ],
+  "lessons": [
+    {
+      "id": "parsing-structured-logs",
+      "title": "Parsing Structured Logs",
+      "summary": "Turn raw text logs into dictionaries for fast aggregation.",
+      "minutes": 18
+    },
+    {
+      "id": "regex-for-iocs",
+      "title": "Regex for Indicators (IOCs)",
+      "summary": "Extract IPv4 addresses and SHA-256 hashes from messy incident notes.",
+      "minutes": 20
+    },
+    {
+      "id": "json-telemetry",
+      "title": "Safe API & JSON Handling",
+      "summary": "Parse JSON security feeds without trusting missing or unexpected keys.",
+      "minutes": 18
+    },
+    {
+      "id": "automating-audit-checks",
+      "title": "Automating Audit Checks",
+      "summary": "Turn a manual security checklist into a repeatable Python pass/fail report.",
+      "minutes": 18
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Log Triage Bot",
+  "gameSummary": "Automate log parsing, regex IOC extraction, and alert ranking in Python.",
+  "cheatsheet": "cheatsheet.md"
+}

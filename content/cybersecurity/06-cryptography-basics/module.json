@@ -1,0 +1,43 @@
+{
+  "title": "Cryptography Basics",
+  "summary": "Apply cryptographic hashing, HMACs, symmetric vs. asymmetric encryption, and TLS/PKI concepts without falling for common pitfalls.",
+  "line": "web-and-crypto",
+  "level": "intermediate",
+  "outcomes": [
+    "Distinguish hashing (integrity) from encryption (confidentiality) and encoding (Base64)",
+    "Compute and verify SHA-256 digests and HMAC signatures in Python",
+    "Explain symmetric (AES) vs. asymmetric (RSA/ECC) cryptography and TLS handshakes",
+    "Recognize common crypto pitfalls like unsalted hashes, ECB mode, and timing leaks"
+  ],
+  "lessons": [
+    {
+      "id": "hashing-and-integrity",
+      "title": "Hashing & Integrity",
+      "summary": "Use SHA-256 to detect even a single-bit change in a file or message.",
+      "minutes": 18
+    },
+    {
+      "id": "symmetric-encryption",
+      "title": "Symmetric Encryption & HMAC",
+      "summary": "Protect confidentiality with shared keys and authenticity with HMAC.",
+      "minutes": 18
+    },
+    {
+      "id": "asymmetric-and-pki",
+      "title": "Asymmetric Keys & PKI",
+      "summary": "See how public/private key pairs solve key exchange and digital signatures.",
+      "minutes": 15
+    },
+    {
+      "id": "tls-and-pitfalls",
+      "title": "TLS & Common Crypto Pitfalls",
+      "summary": "Avoid rolling your own crypto, weak randomness, and reused nonces.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Integrity Vault",
+  "gameSummary": "Verify SHA-256 digests, HMAC tags, and constant-time comparisons in Python.",
+  "cheatsheet": "cheatsheet.md"
+}

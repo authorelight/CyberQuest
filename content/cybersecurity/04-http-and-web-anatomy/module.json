@@ -1,0 +1,43 @@
+{
+  "title": "HTTP & Web Anatomy",
+  "summary": "Dissect HTTP requests, status codes, security headers, cookies, and browser Same-Origin Policy.",
+  "line": "web-and-crypto",
+  "level": "beginner",
+  "outcomes": [
+    "Read HTTP request/response structures, methods, and status codes",
+    "Audit HTTP security headers (HSTS, CSP, X-Content-Type-Options)",
+    "Configure secure session cookie flags (HttpOnly, Secure, SameSite)",
+    "Explain Same-Origin Policy (SOP) and Cross-Origin Resource Sharing (CORS)"
+  ],
+  "lessons": [
+    {
+      "id": "http-methods-and-status",
+      "title": "HTTP Methods & Status Codes",
+      "summary": "Understand GET vs. POST and what 2xx, 3xx, 4xx, and 5xx responses reveal.",
+      "minutes": 15
+    },
+    {
+      "id": "request-and-response-headers",
+      "title": "Request & Response Headers",
+      "summary": "Verify the browser security headers that harden web apps.",
+      "minutes": 18
+    },
+    {
+      "id": "cookies-and-sessions",
+      "title": "Cookies & Sessions",
+      "summary": "Harden session cookies with HttpOnly, Secure, and SameSite flags.",
+      "minutes": 18
+    },
+    {
+      "id": "sop-and-cors",
+      "title": "Same-Origin Policy & CORS",
+      "summary": "Understand how browsers isolate websites by scheme, host, and port.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Header Inspector",
+  "gameSummary": "Audit HTTP headers, status codes, and cookie security flags in Python.",
+  "cheatsheet": "cheatsheet.md"
+}

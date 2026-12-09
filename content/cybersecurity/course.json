@@ -1,0 +1,56 @@
+{
+  "title": "Cybersecurity & Ethical Hacking",
+  "subtitle": "Fifteen modules that take you from security fundamentals to incident response. Every module combines Red/Blue Team insights, simulated shell drills, live Python exercises, and a Cyber Lab challenge.",
+  "lines": [
+    {
+      "id": "foundations",
+      "title": "Foundations",
+      "summary": "Build the security mindset, master the Linux command line, and trace how packets move across networks.",
+      "modules": [
+        "01-security-mindset",
+        "02-linux-command-line",
+        "03-networking-essentials"
+      ]
+    },
+    {
+      "id": "web-and-crypto",
+      "title": "Web & Cryptography",
+      "summary": "Inspect HTTP mechanics, automate defensive tasks in Python, and apply modern cryptographic guarantees.",
+      "modules": [
+        "04-http-and-web-anatomy",
+        "05-python-for-security",
+        "06-cryptography-basics"
+      ]
+    },
+    {
+      "id": "assessment",
+      "title": "Assessment & Injection",
+      "summary": "Map attack surfaces ethically, triage vulnerabilities by real risk, and eliminate injection flaws.",
+      "modules": [
+        "07-recon-and-osint",
+        "08-vulnerability-analysis",
+        "09-web-injection-and-sqli"
+      ]
+    },
+    {
+      "id": "defense",
+      "title": "Defensive Engineering",
+      "summary": "Harden browser sessions, enforce strict server-side authorization, and inspect network traffic.",
+      "modules": [
+        "10-client-side-web-attacks",
+        "11-auth-and-access-control",
+        "12-network-defense-and-traffic"
+      ]
+    },
+    {
+      "id": "operations",
+      "title": "Operations & Capstone",
+      "summary": "Apply least privilege on hosts, correlate security telemetry in a SOC, and complete an authorized capstone.",
+      "modules": [
+        "13-system-hardening-and-privesc",
+        "14-soc-logging-and-incident-response",
+        "15-capstone-engagement"
+      ]
+    }
+  ]
+}

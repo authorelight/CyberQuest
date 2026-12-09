@@ -1,0 +1,43 @@
+{
+  "title": "Networking Essentials",
+  "summary": "Understand TCP/IP layers, IPv4 CIDR subnets, standard ports and protocols, and how DNS and ARP keep traffic moving.",
+  "line": "foundations",
+  "level": "beginner",
+  "outcomes": [
+    "Explain how data is encapsulated across the TCP/IP layers",
+    "Calculate IPv4 network ranges and usable hosts from CIDR notation",
+    "Identify common TCP/UDP ports and encrypted vs. cleartext protocols",
+    "Trace DNS resolution and recognize network boundary risks"
+  ],
+  "lessons": [
+    {
+      "id": "osi-and-tcpip",
+      "title": "OSI vs. TCP/IP",
+      "summary": "Follow how an application message becomes packets and frames on the wire.",
+      "minutes": 15
+    },
+    {
+      "id": "ipv4-and-subnets",
+      "title": "IPv4 & CIDR Subnets",
+      "summary": "Use Python's `ipaddress` module to compute network boundaries accurately.",
+      "minutes": 18
+    },
+    {
+      "id": "ports-and-protocols",
+      "title": "Ports & Protocols",
+      "summary": "Distinguish encrypted protocols from legacy cleartext services.",
+      "minutes": 15
+    },
+    {
+      "id": "dns-dhcp-and-arp",
+      "title": "DNS, DHCP & ARP",
+      "summary": "See how names resolve to IPs and why DNS logs are gold for defenders.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Packet Router",
+  "gameSummary": "Classify ports, check CIDR subnets, and audit network bindings in Python.",
+  "cheatsheet": "cheatsheet.md"
+}
