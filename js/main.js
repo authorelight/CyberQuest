@@ -1,251 +1,219 @@
-// App entry: builds the header and footer, registers routes, wires up rewards.
+// Reliable application entry point. The original screen modules were absent from the
+// published repository, so this entry point renders the course directly from the existing
+// content files instead of leaving the learner on an endless Loading screen.
 
 import { h } from './lib/util.js';
-import { icon } from './lib/icons.js';
 import { SITE } from './config.js';
 import { store, rankFor } from './store.js';
-import { route, start } from './router.js';
-import { toast } from './ui/toast.js';
-import { evaluateBadges } from './badges.js';
-import { loadCourseList, loadCourse } from './content.js';
-import { runner } from './py/runner.js';
-import { gateOn, isUnlocked, lock } from './auth.js';
-import { brandMark } from './ui/brand.js';
-import { startQuotes } from './ui/quote-card.js';
-import { openSearchModal, wireSearchShortcuts } from './ui/search-modal.js';
-import { initTheme, createThemeToggle } from './ui/theme-toggle.js';
-import { createProfileAvatar } from './ui/avatar.js';
-import { isMarkdown404Error, extractMissingMarkdownPath, fallbackDashboardTarget } from './lib/route-fallback.js';
+import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } from './content.js';
+import { renderMarkdown } from './lib/markdown.js';
+import { getSection } from './lib/doc.js';
 
-function renderMarkdownNotFound(err, params) {
-  const missingPath = extractMissingMarkdownPath(err);
-  const secondary = fallbackDashboardTarget(params);
-  return h(
-    'section.page.narrow.not-found-fallback',
-    { 'aria-labelledby': 'not-found-heading' },
-    h(
-      'div.not-found-card',
-      h('p.not-found-code', '404 · Content unavailable'),
-      h('h1#not-found-heading', 'Page not found'),
-      h('p.lede', 'We could not load that Markdown lesson. You can return to your dashboard or pick another station in the course.'),
-      missingPath ? h('p.not-found-path', h('code', missingPath)) : null,
-      h(
-        'div.btn-row',
-        h('a.btn.btn-primary', { href: '#/' }, icon('home', 16), 'Go to dashboard'),
-        h('a.btn.btn-secondary', { href: secondary.href }, icon('map', 16), secondary.label)
-      )
-    )
+const app = document.getElementById('app');
+const mainEl = document.createElement('main');
+mainEl.id = 'main';
+mainEl.className = 'page-shell';
+mainEl.tabIndex = -1;
+
+function link(path, label, cls = 'btn btn-secondary') {
+  return h('a', { class: cls, href: '#' + path }, label);
+}
+function page(title, intro = '') {
+  const el = h('section.page.narrow', h('p.eyebrow', SITE.name), h('h1', title));
+  if (intro) el.append(h('p.lede', intro));
+  return el;
+}
+function prose(markdown) {
+  return h('div.prose', { html: renderMarkdown(markdown || '') });
+}
+function card(title, description, href, meta = '') {
+  return h('article.card.course-card',
+    h('div.card-body', h('h2', title), description ? h('p', description) : null, meta ? h('p.muted', meta) : null),
+    link(href, 'Open', 'btn btn-primary')
   );
 }
-
-// ---- routes (views load on demand) ------------------------------------------
-const view = (path, name, file, fn) =>
-  route(path, name, async (p, q) => {
-    try {
-      return await (await import(file))[fn](p, q);
-    } catch (err) {
-      if (isMarkdown404Error(err)) {
-        return {
-          node: renderMarkdownNotFound(err, p),
-          title: 'Page Not Found',
-        };
-      }
-      throw err;
-    }
-  });
-view('/', 'home', './views/home.js', 'homeView');
-view('/c/:course', 'course', './views/course.js', 'courseView');
-view('/c/:course/:module', 'module', './views/module.js', 'moduleView');
-view('/c/:course/:module/quiz', 'quiz', './views/quiz.js', 'quizView');
-view('/c/:course/:module/game', 'game', './views/game.js', 'gameView');
-view('/c/:course/:module/:lesson', 'lesson', './views/lesson.js', 'lessonView');
-view('/content/:course', 'course', './views/course.js', 'courseView');
-view('/content/:course/:module', 'module', './views/module.js', 'moduleView');
-view('/content/:course/:module/quiz', 'quiz', './views/quiz.js', 'quizView');
-view('/content/:course/:module/quiz.md', 'quiz', './views/quiz.js', 'quizView');
-view('/content/:course/:module/game', 'game', './views/game.js', 'gameView');
-view('/content/:course/:module/game.md', 'game', './views/game.js', 'gameView');
-view('/content/:course/:module/:lesson', 'lesson', './views/lesson.js', 'lessonView');
-view('/play', 'play', './views/play.js', 'playView');
-view('/play/:code', 'play', './views/play.js', 'playView');
-view('/progress', 'progress', './views/progress.js', 'progressView');
-view('/certificate/:course', 'certificate', './views/certificate.js', 'certificateView');
-view('/help', 'help', './views/help.js', 'helpView');
-
-// ---- header / footer ------------------------------------------------------------
-const NAV = [
-  { id: 'course', href: '#/c/cybersecurity', label: 'Course', icon: 'map' },
-  { id: 'play', href: '#/play', label: 'Playground', icon: 'terminal' },
-  { id: 'progress', href: '#/progress', label: 'Progress', icon: 'trophy' },
-  { id: 'help', href: '#/help', label: 'Help', icon: 'info' },
-];
-const ROUTE_NAV = { course: 'course', module: 'course', lesson: 'course', quiz: 'course', game: 'course', play: 'play', progress: 'progress', certificate: 'progress', help: 'help' };
-
-function buildHeader() {
-  const avatar = createProfileAvatar({ size: 'sm', label: 'Profile' });
-  const rankName = h('span.xp-rank');
-  const xpText = h('span.xp-num');
-  const streak = h('span.xp-streak', { hidden: true });
-  const chip = h('a.xp-chip', { href: '#/progress', title: 'Your profile & progress' }, avatar, rankName, xpText, streak);
-  const refresh = () => {
-    const s = store.state;
-    const r = rankFor(s.xp);
-    rankName.textContent = r.name;
-    xpText.textContent = `${s.xp.toLocaleString()} XP`;
-    streak.hidden = s.streak.count < 2;
-    streak.replaceChildren(icon('flame', 14), String(s.streak.count));
-    streak.title = `${s.streak.count}-day streak`;
-  };
-  refresh();
-  store.subscribe(refresh);
-
-  const themeToggle = createThemeToggle();
-
-  const nav = h(
-    'nav.site-nav',
-    { 'aria-label': 'Main' },
-    NAV.map((n) => h('a.nav-link', { href: n.href, dataset: { nav: n.id } }, icon(n.icon, 20), h('span', n.label)))
-  );
-  const offline = h('span.offline-chip', { hidden: navigator.onLine !== false, title: 'You are offline. Lessons you have opened before still work.' }, icon('wifi_off', 14), h('span.offline-text', 'Offline'));
-  window.addEventListener('online', () => (offline.hidden = true));
-  window.addEventListener('offline', () => (offline.hidden = false));
-
-  document.addEventListener('route', (e) => {
-    const active = ROUTE_NAV[e.detail.name];
-    nav.querySelectorAll('.nav-link').forEach((a) => {
-      const on = a.dataset.nav === active;
-      a.classList.toggle('is-active', on);
-      if (on) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
-  });
-
-  const searchBtn = h(
-    'button.btn.btn-ghost.btn-sm.head-search',
-    { type: 'button', title: 'Search lessons, modules, and games (Ctrl+K)', 'aria-label': 'Search lessons, modules, and games', onclick: () => openSearchModal() },
-    icon('search', 16),
-    h('span.head-search-label', 'Search'),
-    h('kbd.head-search-kbd', 'Ctrl K')
-  );
-
-  const head = h('header.site-head', h('a.brand', { href: '#/', 'aria-label': `${SITE.name} home` }, brandMark(), h('span.brand-name', SITE.short)), nav, h('div.head-tools', offline, searchBtn, chip, themeToggle));
-  fitHeader(head);
-  return head;
+function progressText(m) {
+  const p = moduleProgress(m, store.state);
+  return p.complete ? 'Completed' : p.lessonsDone + '/' + p.lessonsTotal + ' lessons · ' + p.pct + '%';
 }
-
-// Keeps the top bar on the screen. When it is too wide (a long streak, the offline notice, enlarged text,
-// a narrow phone) the less important parts go, one step at a time: first the streak, then the wordmark,
-// then the word "Offline" (its icon stays). The CSS for the steps is in base.css (.is-tight and so on).
-const TIGHT = ['is-tight', 'is-tighter', 'is-tightest'];
-function fitHeader(head) {
-  const tools = head.querySelector('.head-tools');
-  const fit = () => {
-    head.classList.remove(...TIGHT);
-    if (!head.isConnected || !head.clientWidth) return;
-    const room = head.clientWidth - (parseFloat(getComputedStyle(head).paddingRight) || 0) + 0.5;
-    for (const step of TIGHT) {
-      if (tools.getBoundingClientRect().right <= room) break;
-      head.classList.add(step);
-    }
-  };
-  if (typeof ResizeObserver === 'function') {
-    const watcher = new ResizeObserver(fit);
-    watcher.observe(head);
-    watcher.observe(tools);
-    watcher.observe(head.querySelector('.brand'));
-  }
-  window.addEventListener('resize', fit);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-  requestAnimationFrame(fit);
+function routeInfo() {
+  const raw = location.hash.replace(/^#/, '') || '/';
+  const [path, qs = ''] = raw.split('?');
+  return { parts: path.split('/').filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(qs) };
 }
-
-// Forgets the password note on this device and shows the password screen again. Progress is not touched.
-function logOut() {
-  lock();
-  try {
-    history.replaceState(null, '', location.pathname + location.search);
-  } catch {}
-  location.reload();
-}
-
-function buildFooter() {
-  return h(
-    'footer.site-foot',
-    h('p', `${SITE.name}. Lessons, exercises and games run in your browser with Python 3 (Pyodide). Progress is stored on this device only.`),
-    h(
-      'p.foot-links',
-      h('a', { href: '#/help' }, 'Help'),
-      h('a', { href: '#/help' }, 'Use offline'),
-      h('a', { href: '#/progress' }, 'Back up my progress'),
-      SITE.repoUrl ? h('a', { href: SITE.repoUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Source on GitHub') : null,
-      gateOn() ? h('button.foot-btn', { type: 'button', onclick: logOut }, 'Log out') : null
-    )
-  );
-}
-
-// ---- rewards ---------------------------------------------------------------------------
-function wireRewards() {
-  store.onAward(({ xp, reason }) => toast(`+${xp} XP`, { kind: 'xp', icon: 'zap', detail: reason }));
-  let timer;
-  const check = async () => {
-    try {
-      const list = await loadCourseList();
-      const courses = await Promise.all(list.map((c) => loadCourse(c.id)));
-      const fresh = evaluateBadges(courses);
-      fresh.forEach((b, i) => setTimeout(() => toast(`Badge unlocked: ${b.title}`, { kind: 'badge', icon: 'award', detail: b.text, ms: 5000 }), 700 + i * 700));
-    } catch (e) {
-      console.warn('Badge check skipped:', e.message);
-    }
-  };
-  store.subscribe(() => {
-    clearTimeout(timer);
-    timer = setTimeout(check, 500);
-  });
-}
-
-// ---- boot ---------------------------------------------------------------------------------
-function boot() {
-  const app = document.getElementById('app');
-  if (location.protocol === 'file:') {
-    app.before(h('div.banner.is-warn', { role: 'alert' }, icon('warn', 18), h('span', 'This page was opened from a file. Lessons load, but Python cannot start from a file address. Open the site from GitHub Pages, or run “python -m http.server” in the project folder and visit http://localhost:8000.')));
-  }
-  document.body.prepend(buildHeader());
-  const main = h('main#main', { tabindex: '-1' });
-  app.replaceWith(main);
-  document.body.append(buildFooter());
-  wireRewards();
-  startQuotes();
-  wireSearchShortcuts();
-  start(main);
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register(new URL('../sw.js', import.meta.url).href).catch(() => {});
-  }
-  // Start downloading Python quietly once the page is idle on lesson-like pages.
-  document.addEventListener('route', (e) => {
-    if (['lesson', 'game', 'play'].includes(e.detail.name) && runner.status === 'idle' && !navigator.connection?.saveData) {
-      const warm = () => runner.warm();
-      if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 4000 });
-      else setTimeout(warm, 2500);
-    }
-  });
-}
-
-// ---- start-up ------------------------------------------------------------------------------
-// When a password is set (js/auth-config.js) and this browser has not been let in yet, the password screen comes
-// first and the rest of the site is only built after the right password was typed. The address (#/c/python/...)
-// is left alone meanwhile, so a link to a lesson still opens that lesson afterwards.
-async function startup() {
-  initTheme();
-  if (gateOn() && !isUnlocked()) {
-    const { showLogin } = await import('./views/login.js');
-    await showLogin(document.getElementById('app'));
-  }
-  boot();
-}
-
-window.addEventListener('unhandledrejection', (e) => console.warn('Unhandled promise rejection:', e.reason));
-startup().catch((err) => {
+function setTitle(title) { document.title = title + ' · ' + SITE.name; }
+function showError(err) {
   console.error(err);
-  const where = document.getElementById('app') || document.getElementById('main');
-  if (where) where.replaceChildren(h('div.page.narrow', h('h1', 'The site could not start'), h('p', 'Reload the page. If this keeps happening, check your connection and try again.'), h('p.muted', String((err && err.message) || err))));
+  mainEl.replaceChildren(page('This page could not load', 'CyberQuest encountered a problem while opening this page. Your saved progress has not been changed.'),
+    h('pre.code-static.output', h('code', String(err?.message || err))),
+    link('/', 'Return to dashboard', 'btn btn-primary'));
+  setTitle('Page unavailable');
+}
+async function getCourse(id) {
+  const courses = await loadCourseList();
+  const courseId = id || courses[0]?.id;
+  if (!courseId) throw new Error('No course is listed in content/courses.json.');
+  return loadCourse(courseId);
+}
+function renderHome(course) {
+  const root = page('Your CyberQuest dashboard', 'Build practical cybersecurity knowledge through guided lessons, safe exercises and scenario-based challenges.');
+  const total = course.modules.reduce((n, m) => n + m.lessons.length, 0);
+  const done = Object.keys(store.state.lessons || {}).filter(k => k.startsWith(course.id + '/')).length;
+  root.append(h('div.stats-grid',
+    h('div.stat-card', h('strong', total), h('span', 'Lessons')),
+    h('div.stat-card', h('strong', done), h('span', 'Completed')),
+    h('div.stat-card', h('strong', store.state.xp || 0), h('span', 'Experience points')),
+    h('div.stat-card', h('strong', rankFor(store.state.xp || 0).name), h('span', 'Current rank'))
+  ));
+  root.append(h('div.section-heading', h('h2', 'Learning pathway'), h('p', course.summary || 'Choose a module to begin.')));
+  root.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+  return root;
+}
+function renderCourse(course) {
+  const root = page(course.title || 'Course overview', course.summary || 'Choose a module to continue your learning.');
+  root.append(link('/', '← Dashboard'));
+  for (const line of course.lineList || []) {
+    root.append(h('div.section-heading', h('h2', line.title || 'Learning modules'), line.summary ? h('p', line.summary) : null));
+    root.append(h('div.card-grid', ...line.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+  }
+  if (!course.lineList?.length) root.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+  return root;
+}
+function renderModule(course, module) {
+  const root = page(module.title, module.summary || '');
+  root.append(link('/c/' + course.id, '← Course map'));
+  if (module.outcomes?.length) {
+    root.append(h('section.content-panel', h('h2', 'What you will learn'), h('ul', ...module.outcomes.map(x => h('li', x)))));
+  }
+  root.append(h('div.section-heading', h('h2', 'Lessons')));
+  root.append(h('div.lesson-list', ...module.lessons.map((l, i) => {
+    const done = !!store.state.lessons[l.key];
+    return h('a.lesson-row', { href: '#/c/' + course.id + '/' + module.id + '/' + l.id },
+      h('span.lesson-number', String(i + 1).padStart(2, '0')),
+      h('span.lesson-copy', h('strong', l.title), h('small', l.summary || (l.minutes ? l.minutes + ' minutes' : 'Guided lesson'))),
+      h('span.lesson-status', done ? '✓ Completed' : 'Start →')
+    );
+  })));
+  if (module.quiz) root.append(card('Module knowledge check', 'Test your understanding of this module.', '/c/' + course.id + '/' + module.id + '/quiz'));
+  if (module.game) root.append(card(module.gameTitle || 'Practical challenge', module.gameSummary || 'Apply what you have learned.', '/c/' + course.id + '/' + module.id + '/game'));
+  if (module.cheatsheet) root.append(link('/c/' + course.id + '/' + module.id + '/cheatsheet', 'Open cheat sheet'));
+  return root;
+}
+async function renderLesson(course, module, lesson) {
+  const doc = await loadDoc(course.id, module.id, lesson.file);
+  const root = page(doc.meta.title || lesson.title, lesson.summary || '');
+  root.append(link('/c/' + course.id + '/' + module.id, '← ' + module.title));
+  for (const node of doc.nodes) {
+    if (node.type === 'md') root.append(prose(node.text));
+    else if (node.type === 'container') {
+      if (['tip','warn','note','key','redteam','blueteam'].includes(node.name)) {
+        root.append(h('aside.callout', h('strong', node.args?.[0] || node.name), prose(node.main)));
+      } else if (node.name === 'exercise' || node.name === 'question') {
+        const body = h('section.content-panel', h('h2', node.args?.[1] || (node.name === 'exercise' ? 'Practice exercise' : 'Knowledge check')), prose(node.main));
+        for (const sec of node.sections || []) {
+          if (['intro','hint','explain','success'].includes(sec.name)) body.append(prose(sec.text));
+          else if (sec.name === 'starter' || sec.name === 'solution') body.append(h('h3', sec.name === 'starter' ? 'Try it' : 'Example solution'), h('pre.code-static', h('code', sec.text)));
+        }
+        root.append(body);
+      }
+    }
+  }
+  const next = flattenLessons(course);
+  const at = next.findIndex(x => x.lesson.key === lesson.key);
+  const actions = [];
+  if (!store.isLessonDone(lesson.key)) actions.push(h('button.btn.btn-primary', { type:'button', onclick: () => { store.completeLesson(lesson.key); render(); } }, 'Mark lesson complete'));
+  else actions.push(h('span.status-pill', '✓ Lesson completed'));
+  if (next[at + 1]) actions.push(link('/c/' + course.id + '/' + next[at + 1].module.id + '/' + next[at + 1].lesson.id, 'Next lesson →', 'btn btn-primary'));
+  root.append(h('div.btn-row.lesson-actions', ...actions));
+  return root;
+}
+async function renderQuiz(course, module) {
+  const doc = await loadDoc(course.id, module.id, module.quiz || 'quiz.md');
+  const root = page('Knowledge check · ' + module.title, 'Review the questions and explanations in this module assessment.');
+  root.append(link('/c/' + course.id + '/' + module.id, '← Back to module'));
+  for (const node of doc.nodes) {
+    if (node.type === 'md') root.append(prose(node.text));
+    else if (node.type === 'container' && node.name === 'question') {
+      const box = h('section.content-panel', h('h2', node.args?.[1] || 'Question'), prose(node.main));
+      const choices = (node.sections || []).filter(s => s.name === 'choice');
+      const answer = choices.find(s => /correct/i.test(s.arg));
+      choices.forEach((s, i) => {
+        const label = h('label.quiz-choice', h('input', { type:'radio', name:node.args?.[0] || 'q' }), h('span', s.text));
+        label.querySelector('input').addEventListener('change', () => {
+          box.querySelectorAll('.quiz-feedback').forEach(e => e.remove());
+          box.append(h('p.quiz-feedback', answer && s === answer ? 'Correct. ' + (getSection(node, 'explain') || '') : 'Not quite. Review the explanation and try again.'));
+        });
+        box.append(label);
+      });
+      root.append(box);
+    }
+  }
+  return root;
+}
+async function renderRoute() {
+  mainEl.setAttribute('aria-busy', 'true');
+  mainEl.replaceChildren(h('div.page-loading', { role:'status' }, 'Loading CyberQuest…'));
+  try {
+    const { parts } = routeInfo();
+    let node;
+    if (!parts.length) {
+      const course = await getCourse();
+      node = renderHome(course);
+    } else if (parts[0] === 'progress') {
+      const course = await getCourse();
+      node = page('Your learning progress', 'Your progress is stored locally in this browser.');
+      node.append(link('/', '← Dashboard'));
+      node.append(h('p.lede', store.state.xp + ' XP · ' + rankFor(store.state.xp).name));
+      node.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+    } else if (parts[0] === 'help') {
+      node = page('Help & guidance', 'CyberQuest lessons and progress run in your browser. Progress is saved on this device. Use the dashboard to choose a module, then open lessons in sequence.');
+      node.append(link('/', '← Dashboard'));
+    } else if (parts[0] === 'c' || parts[0] === 'content') {
+      const course = await getCourse(parts[1]);
+      if (parts.length === 2) node = renderCourse(course);
+      else {
+        const module = course.modules.find(m => m.id === parts[2]);
+        if (!module) throw new Error('The requested module could not be found.');
+        if (parts.length === 3) node = renderModule(course, module);
+        else if (parts[3] === 'quiz' || parts[3] === 'quiz.md') node = await renderQuiz(course, module);
+        else if (parts[3] === 'cheatsheet') {
+          const doc = await loadDoc(course.id, module.id, module.cheatsheet || 'cheatsheet.md');
+          node = page(module.title + ' · Cheat sheet');
+          node.append(link('/c/' + course.id + '/' + module.id, '← Back to module'));
+          doc.nodes.filter(n => n.type === 'md').forEach(n => node.append(prose(n.text)));
+        } else {
+          const lesson = module.lessons.find(l => l.id === parts[3]);
+          if (!lesson) throw new Error('The requested lesson could not be found.');
+          node = await renderLesson(course, module, lesson);
+        }
+      }
+    } else {
+      node = page('Page not available', 'This section is not part of the restored course reader yet.');
+      node.append(link('/', 'Return to dashboard', 'btn btn-primary'));
+    }
+    mainEl.replaceChildren(node);
+    setTitle(node.querySelector('h1')?.textContent || 'Dashboard');
+  } catch (err) { showError(err); }
+  finally { mainEl.removeAttribute('aria-busy'); }
+}
+function shell() {
+  const header = h('header.site-head',
+    h('a.brand', { href:'#/' }, h('span.brand-name', SITE.short)),
+    h('nav.site-nav', { 'aria-label':'Main navigation' },
+      h('a.nav-link', { href:'#/' }, 'Dashboard'),
+      h('a.nav-link', { href:'#/c/cybersecurity' }, 'Course'),
+      h('a.nav-link', { href:'#/progress' }, 'Progress'),
+      h('a.nav-link', { href:'#/help' }, 'Help')
+    ),
+    h('span.xp-chip', (store.state.xp || 0) + ' XP')
+  );
+  const footer = h('footer.site-foot', h('p', SITE.name + ' · Learn safely. Practise responsibly. Progress is saved on this device.'));
+  app.replaceChildren(header, mainEl, footer);
+}
+shell();
+window.addEventListener('hashchange', renderRoute);
+store.subscribe(() => {
+  const chip = document.querySelector('.xp-chip');
+  if (chip) chip.textContent = (store.state.xp || 0) + ' XP';
 });
+renderRoute();
