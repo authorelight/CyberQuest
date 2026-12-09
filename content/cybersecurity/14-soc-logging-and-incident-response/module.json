@@ -1,0 +1,43 @@
+{
+  "title": "SOC Logging & Incident Response",
+  "summary": "Correlate centralized telemetry, triage alerts calmly, map adversary behavior to high-level lifecycle stages, and run clean incident response.",
+  "line": "operations",
+  "level": "advanced",
+  "outcomes": [
+    "Correlate timestamped events across web and authentication logs",
+    "Triage alerts into true positives, benign positives, and false positives",
+    "Map observed events to incident lifecycle phases",
+    "Follow the NIST incident response cycle: Prepare, Detect, Contain, Eradicate, Recover"
+  ],
+  "lessons": [
+    {
+      "id": "centralized-logging-siem",
+      "title": "Centralized Logging & SIEM",
+      "summary": "Ship logs off hosts in UTC ISO-8601 format so timelines stay trustworthy.",
+      "minutes": 18
+    },
+    {
+      "id": "alert-triage",
+      "title": "Alert Triage & False Positives",
+      "summary": "Separate real compromises from noisy scanners using correlation.",
+      "minutes": 18
+    },
+    {
+      "id": "attack-lifecycle",
+      "title": "High-Level Attack Lifecycle",
+      "summary": "Recognize Initial Access, Execution, Persistence, and Exfiltration.",
+      "minutes": 15
+    },
+    {
+      "id": "containment-and-postmortems",
+      "title": "Containment & Postmortems",
+      "summary": "Contain first, preserve evidence, eradicate root cause, and learn without blame.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Timeline Builder",
+  "gameSummary": "Correlate multi-source logs and reconstruct incident timelines in Python.",
+  "cheatsheet": "cheatsheet.md"
+}

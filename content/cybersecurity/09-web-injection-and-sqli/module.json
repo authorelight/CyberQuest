@@ -1,0 +1,43 @@
+{
+  "title": "Web Injection & SQLi Defense",
+  "summary": "Understand why mixing code and untrusted data causes injection, and eliminate SQL and command injection with parameterization.",
+  "line": "assessment",
+  "level": "intermediate",
+  "outcomes": [
+    "Explain how string concatenation mixes code and untrusted data in SQL",
+    "Use parameterized queries in Python's sqlite3 to neutralize SQL injection",
+    "Prevent OS command injection by avoiding shell string interpolation",
+    "Enforce strict allowlist input validation at application boundaries"
+  ],
+  "lessons": [
+    {
+      "id": "why-injection-happens",
+      "title": "Why Injection Happens",
+      "summary": "See how concatenating untrusted text alters query structure.",
+      "minutes": 18
+    },
+    {
+      "id": "parameterized-queries",
+      "title": "Parameterized Queries in SQLite",
+      "summary": "Run real in-memory SQLite queries safely using `?` placeholders.",
+      "minutes": 20
+    },
+    {
+      "id": "command-boundaries",
+      "title": "Command & Template Boundaries",
+      "summary": "Prevent command injection by passing argument lists instead of shell strings.",
+      "minutes": 15
+    },
+    {
+      "id": "strict-input-validation",
+      "title": "Strict Input Validation",
+      "summary": "Combine parameterization with allowlist regexes for defense in depth.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Query Shield",
+  "gameSummary": "Build safe parameterized SQLite queries and strict input allowlists.",
+  "cheatsheet": "cheatsheet.md"
+}

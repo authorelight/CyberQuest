@@ -1,0 +1,43 @@
+{
+  "title": "Capstone: Authorized Security Engagement",
+  "summary": "Combine every skill from the course\u2014scoping, auditing, log correlation, remediation verification, and executive reporting\u2014into a final capstone.",
+  "line": "operations",
+  "level": "advanced",
+  "outcomes": [
+    "Plan and execute a structured, authorized security assessment",
+    "Correlate findings across network, web, crypto, and host layers",
+    "Write concise executive summaries and actionable technical remediation steps",
+    "Verify every fix automatically with a repeatable regression suite"
+  ],
+  "lessons": [
+    {
+      "id": "planning-assessment",
+      "title": "Planning an Authorized Assessment",
+      "summary": "Assemble scope, contacts, testing window, and rollback rules before day one.",
+      "minutes": 15
+    },
+    {
+      "id": "correlating-multi-layer",
+      "title": "Correlating Multi-Layer Findings",
+      "summary": "Connect how small weaknesses chain together across layers.",
+      "minutes": 18
+    },
+    {
+      "id": "executive-and-technical-reports",
+      "title": "Writing Executive & Technical Reports",
+      "summary": "Communicate business risk clearly to leaders and exact fixes to engineers.",
+      "minutes": 18
+    },
+    {
+      "id": "verifying-fixes",
+      "title": "Verifying Fixes & Regression Checks",
+      "summary": "Re-test every remediated control and turn it into an automated check.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Final Audit",
+  "gameSummary": "Run a multi-stage simulated security audit and verify every remediation check.",
+  "cheatsheet": "cheatsheet.md"
+}

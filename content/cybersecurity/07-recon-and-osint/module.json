@@ -1,0 +1,43 @@
+{
+  "title": "Reconnaissance & OSINT",
+  "summary": "Map an organization's authorized attack surface using passive public records, DNS enumeration, and clean asset inventories.",
+  "line": "assessment",
+  "level": "intermediate",
+  "outcomes": [
+    "Distinguish passive OSINT from active enumeration",
+    "Analyze DNS records and certificate transparency logs for forgotten assets",
+    "Build and deduplicate an authorized asset inventory",
+    "Filter discovered subdomains strictly against scope boundaries"
+  ],
+  "lessons": [
+    {
+      "id": "passive-osint-concepts",
+      "title": "Passive OSINT Concepts",
+      "summary": "Gather public context without sending a single packet to the target.",
+      "minutes": 15
+    },
+    {
+      "id": "dns-and-cert-transparency",
+      "title": "DNS & Certificate Transparency",
+      "summary": "See how public TLS certificate logs reveal subdomains.",
+      "minutes": 18
+    },
+    {
+      "id": "asset-inventory",
+      "title": "Asset Inventory & Shadow IT",
+      "summary": "Compare discovered assets against the official CMDB to spot unknowns.",
+      "minutes": 15
+    },
+    {
+      "id": "authorized-scoping",
+      "title": "Authorized Scoping & Exclusions",
+      "summary": "Honor exclusion lists so sensitive production hosts are never touched.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Surface Mapper",
+  "gameSummary": "Deduplicate discovered subdomains and enforce strict scope filtering.",
+  "cheatsheet": "cheatsheet.md"
+}

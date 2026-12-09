@@ -1,0 +1,43 @@
+{
+  "title": "Network Defense & Traffic Analysis",
+  "summary": "Build default-deny firewall policies, analyze traffic summaries, and spot scanning or DNS tunneling patterns.",
+  "line": "defense",
+  "level": "intermediate",
+  "outcomes": [
+    "Design ordered firewall rule tables with a default-deny policy",
+    "Inspect packet summaries to identify port scans and anomalies",
+    "Explain signature-based vs. anomaly-based IDS/IPS detection",
+    "Detect suspicious outbound traffic and DNS tunneling indicators"
+  ],
+  "lessons": [
+    {
+      "id": "reading-traffic-summaries",
+      "title": "Reading Traffic Summaries",
+      "summary": "Spot port sweeps and unusual outbound connections in flow records.",
+      "minutes": 15
+    },
+    {
+      "id": "firewall-default-deny",
+      "title": "Firewall Policies & Default Deny",
+      "summary": "Evaluate ordered rules top-to-bottom and drop anything unmatched.",
+      "minutes": 18
+    },
+    {
+      "id": "ids-ips-concepts",
+      "title": "Intrusion Detection (IDS vs. IPS)",
+      "summary": "Compare passive alerting with inline blocking and tune false positives.",
+      "minutes": 15
+    },
+    {
+      "id": "spotting-exfiltration",
+      "title": "Spotting Exfiltration Patterns",
+      "summary": "Detect unusually large outbound transfers and long DNS queries.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "Firewall Engine",
+  "gameSummary": "Evaluate ordered firewall rules and detect anomalous network traffic in Python.",
+  "cheatsheet": "cheatsheet.md"
+}

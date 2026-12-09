@@ -1,0 +1,43 @@
+{
+  "title": "Client-Side Web Defense",
+  "summary": "Neutralize Cross-Site Scripting (XSS), Cross-Site Request Forgery (CSRF), and clickjacking with output encoding and CSP.",
+  "line": "defense",
+  "level": "intermediate",
+  "outcomes": [
+    "Explain reflected, stored, and DOM-based XSS and neutralize them with HTML escaping",
+    "Protect state-changing endpoints against CSRF with SameSite cookies and tokens",
+    "Prevent clickjacking using CSP frame-ancestors",
+    "Write strict Content-Security-Policy (CSP) headers"
+  ],
+  "lessons": [
+    {
+      "id": "xss-and-encoding",
+      "title": "Output Encoding & XSS Prevention",
+      "summary": "Escape untrusted text with `html.escape` so browsers render text, never scripts.",
+      "minutes": 18
+    },
+    {
+      "id": "csrf-and-tokens",
+      "title": "CSRF & Anti-Forgery Tokens",
+      "summary": "Verify unpredictable per-session CSRF tokens on state-changing requests.",
+      "minutes": 18
+    },
+    {
+      "id": "clickjacking-protections",
+      "title": "Clickjacking Protections",
+      "summary": "Block unauthorized framing with `frame-ancestors 'none'`.",
+      "minutes": 15
+    },
+    {
+      "id": "content-security-policy",
+      "title": "Content Security Policy (CSP)",
+      "summary": "Restrict where scripts, styles, and frames can load from.",
+      "minutes": 15
+    }
+  ],
+  "quiz": "quiz.md",
+  "game": "game.md",
+  "gameTitle": "CSP Builder",
+  "gameSummary": "Escape untrusted HTML, verify CSRF tokens, and audit CSP policies.",
+  "cheatsheet": "cheatsheet.md"
+}
