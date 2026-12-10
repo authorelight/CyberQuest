@@ -120,6 +120,31 @@ try {
     }
     console.log(`PASS ${item.moduleId}/${item.lesson.id}: ${exerciseNodes.length} exercise(s), ${questionNodes.length} question(s)`);
   }
+  // Exercise the certificate gate with a complete synthetic local progress record.
+  const progressLessons = lessons.map(item => ({ courseId:item.courseId, moduleId:item.moduleId, lessonId:item.lesson.id }));
+  const progressModules = [...new Map(lessons.map(item => [item.courseId + '/' + item.moduleId, { courseId:item.courseId, moduleId:item.moduleId }])).values()];
+  await page.evaluate(({ lessonRows, moduleRows }) => {
+    const state = JSON.parse(localStorage.getItem('cq:v1') || '{}');
+    state.v = 1;
+    state.name = 'Browser Test Learner';
+    state.lessons = state.lessons || {};
+    state.quizzes = state.quizzes || {};
+    state.games = state.games || {};
+    for (const item of lessonRows) state.lessons[item.courseId + '/' + item.moduleId + '/' + item.lessonId] = Date.now();
+    for (const item of moduleRows) {
+      const key = item.courseId + '/' + item.moduleId;
+      state.quizzes[key + '#quiz'] = { best:8, total:8, passed:true, perfect:true, ts:Date.now() };
+      state.games[key] = { done:Date.now(), levels:{} };
+    }
+    localStorage.setItem('cq:v1', JSON.stringify(state));
+  }, { lessonRows:progressLessons, moduleRows:progressModules });
+  await page.reload({ waitUntil:'domcontentloaded' });
+  await page.evaluate(() => { location.hash = '#/certificate/cybersecurity'; });
+  await page.locator('.certificate-card').waitFor({ state:'attached', timeout:15000 });
+  await page.locator('.certificate-name-input').fill('Browser Test Learner');
+  await page.locator('.certificate-actions .btn-secondary').click();
+  if ((await page.locator('.certificate-awardee').innerText()).trim() !== 'Browser Test Learner') throw new Error('certificate name could not be saved');
+  if (!(await page.locator('.certificate-actions .btn-primary').innerText()).includes('Print')) throw new Error('certificate print action is missing');
   if (errors.length) throw new Error(errors.slice(0,12).join('\n'));
   console.log(`\nLesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
 } finally {
