@@ -72,10 +72,10 @@ try {
       await exercise.locator('.ex-banner.is-ok').waitFor({ state:'visible', timeout:150000 }).catch(async () => {
         const status = await exercise.locator('.ex-banner').innerText().catch(() => 'No feedback');
         const results = await exercise.locator('.ex-results').innerText().catch(() => '');
-        throw new Error(`${item.moduleId}/${item.lesson.id}/${spec.id}: model solution failed: ${(status + ' ' + results).replace(/\\s+/g,' ').slice(0,260)}`);
+        throw new Error(`${item.moduleId}/${item.lesson.id}/${spec.id}: model solution failed: ${(status + ' ' + results).replace(/\s+/g,' ').slice(0,260)}`);
       });
       const result = (await exercise.locator('.ex-results-head h4').innerText()).trim();
-      if (!/^Checks: \\d+ of \\d+ passed$/.test(result)) throw new Error(`${item.moduleId}/${item.lesson.id}/${spec.id}: unexpected exercise result "${result}"`);
+      if (!/^Checks: \d+ of \d+ passed$/.test(result)) throw new Error(`${item.moduleId}/${item.lesson.id}/${spec.id}: unexpected exercise result "${result}"`);
       exercisesRun++;
     }
 
@@ -120,8 +120,8 @@ try {
     }
     console.log(`PASS ${item.moduleId}/${item.lesson.id}: ${exerciseNodes.length} exercise(s), ${questionNodes.length} question(s)`);
   }
-  if (errors.length) throw new Error(errors.slice(0,12).join('\\n'));
-  console.log(`\\nLesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
+  if (errors.length) throw new Error(errors.slice(0,12).join('\n'));
+  console.log(`\nLesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
 } finally {
   await context.close().catch(() => {});
   await browser.close().catch(() => {});
