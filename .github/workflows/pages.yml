@@ -32,6 +32,8 @@ jobs:
           node-version: 22
       - name: Install Python validation dependencies
         run: npm ci --prefix tools
+      - name: Fetch the matching Pyodide WebAssembly binary
+        run: node tools/fetch-pyodide-wasm.mjs
       - name: Copy self-hosted IBM Plex fonts
         run: node tools/copy-fonts.mjs
       - name: Check JavaScript syntax
