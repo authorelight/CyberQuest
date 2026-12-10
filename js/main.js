@@ -84,7 +84,7 @@ function renderHome(course) {
       next ? link('/c/' + course.id + '/' + next.module.id + '/' + next.lesson.id, done ? 'Continue learning →' : 'Start your first lesson →', 'btn btn-primary') : link('/c/' + course.id, 'Explore the course →', 'btn btn-primary'),
       h('span.dashboard-rank', 'Current rank · ' + rank.name + ' · Level ' + rank.level)
     ),
-    h('div.dashboard-orbit', h('div.orbit-ring'), h('div.orbit-core', 'CQ'), h('span.orbit-tag orbit-tag-one', 'IDENTIFY'), h('span.orbit-tag orbit-tag-two', 'ANALYSE'), h('span.orbit-tag orbit-tag-three', 'DEFEND'))
+    h('div.dashboard-orbit', h('div.orbit-ring'), h('div.orbit-core', 'CQ'), h('span.orbit-tag.orbit-tag-one', 'IDENTIFY'), h('span.orbit-tag.orbit-tag-two', 'ANALYSE'), h('span.orbit-tag.orbit-tag-three', 'DEFEND'))
   );
   root.append(hero);
   const stats = h('div.stats-grid',
