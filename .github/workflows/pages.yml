@@ -43,8 +43,6 @@ jobs:
           npm install --global playwright
           playwright install --with-deps chromium
       - name: Run desktop browser smoke tests
-        env:
-          NODE_PATH: ${{ env.RUNNER_TOOL_CACHE }}
         run: NODE_PATH="$(npm root -g)" node tools/smoke.mjs
       - name: Run mobile browser smoke tests
         run: NODE_PATH="$(npm root -g)" node tools/smoke.mjs --mobile --fast
