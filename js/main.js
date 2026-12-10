@@ -8,6 +8,8 @@ import { store, rankFor } from './store.js';
 import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } from './content.js';
 import { renderMarkdown } from './lib/markdown.js';
 import { getSection } from './lib/doc.js';
+import { searchCurriculum } from './search.js';
+import { evaluateBadges, allBadgeDefs } from './badges.js';
 
 const app = document.getElementById('app');
 const mainEl = document.createElement('main');
@@ -89,6 +91,30 @@ function renderHome(course) {
     h('p.dashboard-progress-note', done + ' of ' + total + ' lessons completed across your learning pathway.')
   );
   root.append(progress);
+
+  const searchPanel = h('section.curriculum-search',
+    h('div.section-heading', h('div', h('h2', 'Find a lesson or topic'), h('p', 'Search across module titles, lesson titles and learning outcomes.'))),
+    h('label.search-field', h('span', 'Search the course'), h('input', { type:'search', placeholder:'Try “network security” or “phishing”…', 'aria-label':'Search course content' })),
+    h('div.search-results', { role:'status', 'aria-live':'polite' }, h('p.search-hint', 'Start typing to find relevant lessons and modules.'))
+  );
+  const searchInput = searchPanel.querySelector('input');
+  const searchResults = searchPanel.querySelector('.search-results');
+  searchInput.addEventListener('input', () => {
+    const query = searchInput.value.trim();
+    searchResults.replaceChildren();
+    if (!query) { searchResults.append(h('p.search-hint', 'Start typing to find relevant lessons and modules.')); return; }
+    const matches = searchCurriculum([course], store.state, query, { limit:12 });
+    if (!matches.length) { searchResults.append(h('p.search-hint', 'No matching lessons found. Try a broader search term.')); return; }
+    searchResults.append(h('p.search-hint', matches.length + ' matching results'));
+    searchResults.append(h('div.search-result-list', ...matches.map(item =>
+      h('a.search-result', { href:item.href },
+        h('span.search-result-kind', item.kind === 'module' ? 'MODULE' : item.kind === 'lesson' ? 'LESSON' : 'CHALLENGE'),
+        h('span.search-result-copy', h('strong', item.title), h('small', item.subtitle)),
+        h('span.search-result-arrow', '→')
+      )
+    )));
+  });
+  root.append(searchPanel);
   root.append(h('div.section-heading', h('h2', 'Your learning pathway'), h('p', course.summary || 'Choose a module to begin.')));
   root.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
   return root;
