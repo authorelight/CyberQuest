@@ -3,3 +3,4 @@ node_modules/
 tools/node_modules/
 fonts/
 asset-manifest.json
+vendor/pyodide/pyodide.asm.wasm
