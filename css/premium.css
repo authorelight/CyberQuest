@@ -202,3 +202,10 @@ body { background:var(--bg); background-image:radial-gradient(ellipse at 78% 0%,
 .quiz-text-answer{display:block;width:100%;min-height:2.7rem;padding:.65rem .8rem;border:1px solid var(--rule);border-radius:9px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:.9rem}
 .quiz-text-answer:focus{outline:2px solid var(--focus);outline-offset:2px}
 .quiz-text-answer:disabled{opacity:.7}
+
+.game-level{position:relative;overflow:hidden}
+.game-level>h2{margin:.1rem 0 .7rem;font-size:1.35rem;letter-spacing:-.03em}
+.game-level .dashboard-kicker{margin:0;color:var(--info)}
+.game-solution{margin:1rem 0;border:1px solid var(--rule);border-radius:10px;background:var(--surface-2)}
+.game-solution summary{padding:.8rem 1rem;color:var(--info);font-size:.85rem;font-weight:750;cursor:pointer}
+.game-solution pre{margin:0;border:0;border-top:1px solid var(--rule);border-radius:0 0 10px 10px}
