@@ -217,7 +217,7 @@ async function renderLesson(course, module, lesson) {
 
   const lessonFiles = Object.fromEntries(doc.nodes
     .filter(node => node.type === 'container' && node.name === 'file' && node.args?.[0])
-    .map(node => [node.args[0], node.main + '\\n']));
+    .map(node => [node.args[0], node.main + '\n']));
   for (const node of doc.nodes) {
     if (node.type === 'md') root.append(prose(node.text));
     else if (node.type === 'container') {
