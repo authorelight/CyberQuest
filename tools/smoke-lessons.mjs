@@ -22,11 +22,14 @@ function readJson(file) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
 
 const index = readJson(path.join(CONTENT, 'courses.json'));
 const lessons = [];
+const modules = [];
 for (const courseId of index.courses) {
   const course = readJson(path.join(CONTENT, courseId, 'course.json'));
   for (const moduleId of (course.modules || (course.lines || []).flatMap(line => line.modules || []))) {
     const dir = path.join(CONTENT, courseId, moduleId);
     const meta = readJson(path.join(dir, 'module.json'));
+    const quizFile = path.join(dir, meta.quiz || 'quiz.md');
+    modules.push({ courseId, moduleId, meta, quizDoc:fs.existsSync(quizFile) ? parseDoc(fs.readFileSync(quizFile, 'utf8'), { file:quizFile }) : null });
     for (const lesson of meta.lessons || []) {
       const file = path.join(dir, lesson.file || (lesson.id + '.md'));
       const doc = parseDoc(fs.readFileSync(file, 'utf8'), { file });
@@ -119,6 +122,43 @@ try {
       if (dimensions.scroll > dimensions.width + 1) throw new Error(`${item.moduleId}/${item.lesson.id}: horizontal overflow (${dimensions.scroll}px on ${dimensions.width}px screen)`);
     }
     console.log(`PASS ${item.moduleId}/${item.lesson.id}: ${exerciseNodes.length} exercise(s), ${questionNodes.length} question(s)`);
+  }
+  // Verify every module quiz can be completed in the browser.
+  for (const M of modules) {
+    if (!M.quizDoc) continue;
+    const quizNodes = M.quizDoc.nodes.filter(n => n.type === 'container' && n.name === 'question');
+    await page.evaluate(hash => { location.hash = hash; }, `#/c/${M.courseId}/${M.moduleId}/quiz`);
+    await page.locator('.quiz-question').first().waitFor({ state:'attached', timeout:30000 });
+    if (await page.locator('.quiz-question').count() !== quizNodes.length) throw new Error(`${M.moduleId}: quiz question count does not match quiz.md`);
+    for (let i=0; i<quizNodes.length; i++) {
+      const spec = questionSpec(quizNodes[i]);
+      const box = page.locator('.quiz-question').nth(i);
+      if (spec.type === 'choice' || spec.type === 'multi') {
+        const correct = spec.choices.map((choice, index) => choice.correct ? index : -1).filter(index => index >= 0);
+        if (!correct.length) throw new Error(`${M.moduleId}/quiz/${spec.id}: no correct answer is declared`);
+        await box.locator('.quiz-options input').evaluateAll((inputs, indexes) => {
+          inputs.forEach((input, index) => { input.checked = indexes.includes(index); input.dispatchEvent(new Event('change', { bubbles:true })); });
+        }, correct);
+      } else if (spec.type === 'predict') {
+        await box.locator('textarea.quiz-text-answer').fill(spec.answer);
+      } else if (spec.type === 'fill') {
+        const answers = blankAnswers(spec.answer);
+        const fields = box.locator('input.quiz-text-answer');
+        for (let j=0; j<answers.length; j++) await fields.nth(j).fill(answers[j][0]);
+      } else if (spec.type === 'order') {
+        const choices = [...spec.lines, ...spec.distractors];
+        const fields = box.locator('select.quiz-text-answer');
+        for (let j=0; j<spec.lines.length; j++) await fields.nth(j).selectOption(String(choices.indexOf(spec.lines[j])));
+      } else {
+        throw new Error(`${M.moduleId}/quiz/${spec.id}: unsupported question type "${spec.type}"`);
+      }
+    }
+    await page.getByRole('button', { name:'Submit answers' }).click();
+    await page.locator('.quiz-result').waitFor({ state:'visible', timeout:15000 });
+    const score = (await page.locator('.quiz-result strong').innerText()).trim();
+    if (!score.startsWith('Assessment passed')) throw new Error(`${M.moduleId}: quiz did not pass: ${score}`);
+    const quizSaved = await page.evaluate(key => JSON.parse(localStorage.getItem('cq:v1') || '{}').quizzes?.[key]?.passed, `${M.courseId}/${M.moduleId}#quiz`);
+    if (!quizSaved) throw new Error(`${M.moduleId}: passed quiz was not saved`);
   }
   // Exercise the certificate gate with a complete synthetic local progress record.
   const progressLessons = lessons.map(item => ({ courseId:item.courseId, moduleId:item.moduleId, lessonId:item.lesson.id }));
