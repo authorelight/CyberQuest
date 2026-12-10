@@ -199,7 +199,7 @@ async function renderLesson(course, module, lesson) {
   const at = lessons.findIndex(x => x.lesson.key === lesson.key);
   const actions = [];
   if (lessons[at - 1]) actions.push(link('/c/' + course.id + '/' + lessons[at - 1].module.id + '/' + lessons[at - 1].lesson.id, '← Previous lesson'));
-  if (!store.isLessonDone(lesson.key)) actions.push(h('button.btn.btn-primary', { type:'button', onclick: () => { stopReading(); store.completeLesson(lesson.key); render(); } }, 'Mark lesson complete'));
+  if (!store.isLessonDone(lesson.key)) actions.push(h('button.btn.btn-primary', { type:'button', onclick: () => { stopReading(); store.completeLesson(lesson.key); renderRoute(); } }, 'Mark lesson complete'));
   else actions.push(h('span.status-pill', '✓ Lesson completed'));
   if (lessons[at + 1]) actions.push(link('/c/' + course.id + '/' + lessons[at + 1].module.id + '/' + lessons[at + 1].lesson.id, 'Next lesson →', 'btn btn-primary'));
   root.append(h('div.btn-row.lesson-actions', ...actions));
@@ -229,6 +229,7 @@ async function renderQuiz(course, module) {
   return root;
 }
 async function renderRoute() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   mainEl.setAttribute('aria-busy', 'true');
   mainEl.replaceChildren(h('div.page-loading', { role:'status' }, 'Loading CyberQuest…'));
   try {
