@@ -30,6 +30,34 @@
   <div id="app"><p style="padding:2rem">Loading…</p></div>
   <noscript><p style="padding:2rem;max-width:40rem">CyberQuest Academy needs JavaScript to run interactive security labs in your browser. Please enable JavaScript and reload.</p></noscript>
   <div id="toasts" aria-live="polite" aria-atomic="false"></div>
-  <script type="module" src="js/main.js"></script>
+  <script type="module">
+    import('./js/main.js').catch((error) => {
+      console.error('CyberQuest failed to start:', error);
+
+      const app = document.getElementById('app');
+      if (!app) return;
+
+      const section = document.createElement('section');
+      section.className = 'page narrow';
+      section.setAttribute('role', 'alert');
+      section.setAttribute('aria-labelledby', 'startup-error-title');
+
+      const heading = document.createElement('h1');
+      heading.id = 'startup-error-title';
+      heading.textContent = 'CyberQuest could not start';
+
+      const message = document.createElement('p');
+      message.textContent = 'The learning environment could not be loaded. Check your internet connection, then try again.';
+
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn btn-primary';
+      retry.textContent = 'Try again';
+      retry.addEventListener('click', () => window.location.reload());
+
+      section.append(heading, message, retry);
+      app.replaceChildren(section);
+    });
+  </script>
 </body>
 </html>
