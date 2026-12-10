@@ -52,12 +52,14 @@ jobs:
         run: NODE_PATH="$(npm root -g)" node tools/smoke-lessons.mjs
       - name: Run mobile lesson and exercise tests
         run: NODE_PATH="$(npm root -g)" node tools/smoke-lessons.mjs --mobile
+      - name: Assemble the static site and offline asset manifest
+        run: node tools/assemble-site.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
           name: cyberquest-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Deploy
         id: deployment
