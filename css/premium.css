@@ -197,3 +197,8 @@ body { background:var(--bg); background-image:radial-gradient(ellipse at 78% 0%,
 .theme-toggle{display:grid;place-items:center;flex:0 0 2.35rem;width:2.35rem;height:2.35rem;border:1px solid var(--rule);border-radius:10px;background:var(--surface-2);color:var(--ink);font-size:1.05rem;cursor:pointer;transition:transform .16s,border-color .16s}
 .theme-toggle:hover{transform:translateY(-1px);border-color:var(--focus)}
 .theme-toggle:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+
+.quiz-answer-label{display:grid;gap:.4rem;margin:.75rem 0;color:var(--ink-3);font-size:.8rem;font-weight:700}
+.quiz-text-answer{display:block;width:100%;min-height:2.7rem;padding:.65rem .8rem;border:1px solid var(--rule);border-radius:9px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:.9rem}
+.quiz-text-answer:focus{outline:2px solid var(--focus);outline-offset:2px}
+.quiz-text-answer:disabled{opacity:.7}
