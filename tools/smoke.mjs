@@ -572,47 +572,53 @@ class Driver {
       return this.fail(where, e.message);
     }
     await this.shot(`${M.id}-game`);
-    const rail = page.locator('.game-rail .rail-stop');
-    const n = await rail.count();
-    if (n !== g.levels.length) this.fail(where, `the page lists ${n} levels but game.md has ${g.levels.length}`);
+    const levels = page.locator('.game-level');
+    const n = await levels.count();
+    if (n !== g.levels.length) this.fail(where, `the page shows ${n} levels but game.md has ${g.levels.length}`);
     let stars = 0;
     for (let i = 0; i < Math.min(n, g.levels.length); i++) {
       const lv = g.levels[i];
       await this.step(`${where}, level ${i + 1} "${lv.id}"`, async () => {
-        await rail.nth(i).click();
-        await page.waitForFunction((t) => (document.querySelector('.level-head h2') || {}).textContent === t, lv.title, { timeout: 5000 });
-        const editor = page.locator('.game-ed textarea.ed-ta');
-        const runBtn = page.locator('.game-bar .btn-primary');
-        const result = page.locator('.game-result:not([hidden])');
+        const level = levels.nth(i);
+        await page.waitForFunction((args) => {
+          const headings = [...document.querySelectorAll('.game-level-heading h2')];
+          return headings.some((h) => h.textContent === args.title);
+        }, { title: lv.title }, { timeout: 5000 });
+        const editor = level.locator('textarea.ed-ta');
+        const runBtn = level.locator('.game-actions .btn-primary');
+        const status = level.locator('.game-run-status');
+        const judge = level.locator('.judge');
         const wait = this.warm ? 40000 : 150000;
-        // the starter code must not clear the level
         if (!FAST || i === 0) {
           await runBtn.click();
-          await result.first().waitFor({ timeout: wait });
+          await page.waitForFunction((el) => /Not cleared yet|Challenge cleared|could not run/i.test(el.textContent), await status.elementHandle(), { timeout: wait });
           this.warm = true;
-          const cls = (await result.first().getAttribute('class')) || '';
-          if (cls.includes('is-pass')) throw new Error('the starter code clears the level');
-          if (cls.includes('is-fail') && /could not be checked|Something is wrong/.test(await result.first().innerText())) throw new Error('the level reports an engine problem: ' + (await result.first().innerText()).replace(/\s+/g, ' ').slice(0, 200));
+          const message = (await status.innerText()).replace(/\\s+/g, ' ');
+          if (/Challenge cleared/.test(message)) throw new Error('the starter code clears the level');
+          if (/could not run/i.test(message) || /Challenge engine/.test(await judge.innerText())) throw new Error('the challenge engine failed: ' + message.slice(0, 220));
           count('game starters rejected');
         }
-        // the model solution must earn three stars
         await editor.fill(lv.solution);
         await runBtn.click();
-        await page.locator('.game-result.is-pass').first().waitFor({ timeout: wait }).catch(async () => {
-          const t = (await page.locator('.game-result').first().innerText().catch(() => '')) || '(no result shown)';
-          throw new Error('the model solution did not clear the level: ' + t.replace(/\s+/g, ' ').slice(0, 240));
+        await page.waitForFunction((el) => /Challenge cleared/.test(el.textContent), await status.elementHandle(), { timeout: wait }).catch(async () => {
+          const message = (await status.innerText().catch(() => '')) || '(no result shown)';
+          const tests = (await judge.innerText().catch(() => '')) || '';
+          throw new Error('the model solution did not clear the level: ' + (message + ' ' + tests).replace(/\\s+/g, ' ').slice(0, 260));
         });
-        const on = await page.locator('.game-result .gr-head .star.is-on').count();
-        if (on !== 3) throw new Error(`the model solution earned ${on} star(s), expected 3`);
-        stars += on;
+        const message = (await status.innerText()).replace(/\\s+/g, ' ');
+        if (!/3 star\\(s\\)/.test(message)) throw new Error('the model solution did not earn three stars: ' + message);
+        const summary = (await judge.locator('.judge-summary').innerText()).trim();
+        if (!/^All \\d+ tests passed\\.$/.test(summary)) throw new Error('the judge reports unexpected test results: ' + summary);
+        stars += 3;
         count('game levels cleared');
         if (i === 0) await this.shot(`${M.id}-game-cleared`);
       });
     }
     await this.step(`${where}, finished`, async () => {
-      if (!(await page.locator('.game-result .gr-done').count())) throw new Error('after clearing every level the game does not show its "you finished" panel');
-      const label = (await page.locator('.game-stats').innerText()).replace(/\s+/g, ' ');
-      if (!label.includes(`${g.levels.length} of ${g.levels.length} levels cleared`)) throw new Error(`the stats read "${label}"`);
+      if (await page.locator('.game-completion[hidden]').count()) throw new Error('after clearing every level the completion panel is still hidden');
+      if (!(await page.locator('.game-completion').count())) throw new Error('the challenge completion panel is missing');
+      const label = (await page.locator('.game-progress-strip').innerText()).replace(/\\s+/g, ' ');
+      if (!label.includes(`${g.levels.length} of ${g.levels.length} levels cleared`)) throw new Error(`the progress strip reads "${label}"`);
     });
     await this.checkLayout(where);
     this.drainErrors(where);
