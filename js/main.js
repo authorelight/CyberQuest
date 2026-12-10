@@ -118,7 +118,7 @@ function renderHome(course) {
   const hero = h('section.dashboard-hero',
     h('div.dashboard-hero-copy',
       h('p.dashboard-kicker', lastLesson ? 'PICK UP WHERE YOU LEFT OFF' : 'YOUR LEARNING JOURNEY'),
-      h('h2', 'Think like a defender.\\nLearn to protect what matters.'),
+      h('h2', 'Think like a defender.\nLearn to protect what matters.'),
       h('p', lastLesson ? 'Your last lesson is ready when you are. Continue building practical security skills one investigation at a time.' : 'Develop practical security skills one lesson, investigation and challenge at a time.'),
       resumeLesson ? link('/c/' + course.id + '/' + resumeLesson.module.id + '/' + resumeLesson.lesson.id, lastLesson ? 'Resume learning →' : (done ? 'Continue learning →' : 'Start your first lesson →'), 'btn btn-primary') : link('/c/' + course.id, 'Explore the course →', 'btn btn-primary'),
       h('span.dashboard-rank', 'Current rank · ' + rank.name + ' · Level ' + rank.level),
@@ -591,8 +591,17 @@ async function renderQuiz(course, module) {
         o.label.classList.toggle('is-correct',o.choice.correct);
         o.label.classList.toggle('is-wrong',o.control.checked&&!o.choice.correct);
       });
-      controls.forEach(c=>{c.disabled=true;});
-      box.append(h('p.quiz-feedback', (ok?'Correct. ':'Not quite. Correct answer: '+correctAnswerText(spec)+'. ') + (spec.explain||'')));
+      controls.forEach(c=>{
+        c.disabled=true;
+        c.classList.toggle('is-correct', ok);
+        c.classList.toggle('is-wrong', !ok);
+      });
+      box.classList.toggle('is-correct', ok);
+      box.classList.toggle('is-wrong', !ok);
+      box.append(h('p.quiz-feedback', {
+        role:'status',
+        'aria-label':'Question '+(items.indexOf(items.find(item => item.box === box))+1)+' feedback'
+      }, (ok?'Correct. ':'Not quite. Correct answer: '+correctAnswerText(spec)+'. ') + (spec.explain||'')));
     });
     const gained = store.recordQuiz(quizKey,correct,items.length,0.7);
     const passed = items.length>0 && correct/items.length>=0.7;
