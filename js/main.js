@@ -127,6 +127,59 @@ async function renderLesson(course, module, lesson) {
   const doc = await loadDoc(course.id, module.id, lesson.file);
   const root = page(doc.meta.title || lesson.title, lesson.summary || '');
   root.append(link('/c/' + course.id + '/' + module.id, '← ' + module.title));
+
+  // Read-aloud uses the browser's built-in speech engine; no audio service or account is required.
+  const reader = h('section.read-aloud-panel',
+    h('div.read-aloud-copy', h('strong', 'Listen to this lesson'), h('span', 'Use your device’s available English voice.')),
+    h('div.read-aloud-controls',
+      h('button.btn.btn-primary.read-start', { type:'button' }, '▶ Listen'),
+      h('button.btn.btn-secondary.read-pause', { type:'button', disabled:true }, 'Pause'),
+      h('button.btn.btn-secondary.read-stop', { type:'button', disabled:true }, 'Stop'),
+      h('label.read-speed-label', 'Reading speed', h('select.read-speed', { 'aria-label':'Reading speed' },
+        ...[0.8,1,1.15,1.3,1.5].map(v => h('option', { value:String(v), selected:v===1 }, v.toFixed(1)+'×'))
+      ))
+    ),
+    h('p.read-status', { role:'status', 'aria-live':'polite' }, 'Ready when you are.')
+  );
+  const startRead = reader.querySelector('.read-start');
+  const pauseRead = reader.querySelector('.read-pause');
+  const stopRead = reader.querySelector('.read-stop');
+  const speedRead = reader.querySelector('.read-speed');
+  const readStatus = reader.querySelector('.read-status');
+  let utterance = null;
+  const readText = () => [...root.querySelectorAll('.prose')].map(el => el.innerText || el.textContent).join('\n\n').trim();
+  const stopReading = () => {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    utterance = null;
+    startRead.disabled = false; pauseRead.disabled = true; stopRead.disabled = true;
+    pauseRead.textContent = 'Pause'; readStatus.textContent = 'Reading stopped.';
+  };
+  startRead.addEventListener('click', () => {
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      readStatus.textContent = 'Read-aloud is not supported by this browser. Try a recent version of Chrome, Edge or Safari.';
+      return;
+    }
+    const textToRead = readText();
+    if (!textToRead) { readStatus.textContent = 'There is no lesson text available to read.'; return; }
+    window.speechSynthesis.cancel();
+    utterance = new SpeechSynthesisUtterance(textToRead);
+    utterance.rate = Number(speedRead.value) || 1;
+    const voices = window.speechSynthesis.getVoices();
+    const english = voices.find(v => /^en(-|_)/i.test(v.lang));
+    if (english) utterance.voice = english;
+    utterance.onstart = () => { startRead.disabled = true; pauseRead.disabled = false; stopRead.disabled = false; readStatus.textContent = 'Reading lesson introduction…'; };
+    utterance.onend = () => { startRead.disabled = false; pauseRead.disabled = true; stopRead.disabled = true; pauseRead.textContent = 'Pause'; readStatus.textContent = 'Finished reading this lesson.'; };
+    utterance.onerror = () => { startRead.disabled = false; pauseRead.disabled = true; stopRead.disabled = true; readStatus.textContent = 'Audio could not be played. Check your browser’s speech settings.'; };
+    window.speechSynthesis.speak(utterance);
+  });
+  pauseRead.addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) return;
+    if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); pauseRead.textContent = 'Pause'; readStatus.textContent = 'Reading lesson…'; }
+    else { window.speechSynthesis.pause(); pauseRead.textContent = 'Resume'; readStatus.textContent = 'Reading paused.'; }
+  });
+  stopRead.addEventListener('click', stopReading);
+  root.append(reader);
+
   for (const node of doc.nodes) {
     if (node.type === 'md') root.append(prose(node.text));
     else if (node.type === 'container') {
@@ -142,12 +195,13 @@ async function renderLesson(course, module, lesson) {
       }
     }
   }
-  const next = flattenLessons(course);
-  const at = next.findIndex(x => x.lesson.key === lesson.key);
+  const lessons = flattenLessons(course);
+  const at = lessons.findIndex(x => x.lesson.key === lesson.key);
   const actions = [];
-  if (!store.isLessonDone(lesson.key)) actions.push(h('button.btn.btn-primary', { type:'button', onclick: () => { store.completeLesson(lesson.key); render(); } }, 'Mark lesson complete'));
+  if (lessons[at - 1]) actions.push(link('/c/' + course.id + '/' + lessons[at - 1].module.id + '/' + lessons[at - 1].lesson.id, '← Previous lesson'));
+  if (!store.isLessonDone(lesson.key)) actions.push(h('button.btn.btn-primary', { type:'button', onclick: () => { stopReading(); store.completeLesson(lesson.key); render(); } }, 'Mark lesson complete'));
   else actions.push(h('span.status-pill', '✓ Lesson completed'));
-  if (next[at + 1]) actions.push(link('/c/' + course.id + '/' + next[at + 1].module.id + '/' + next[at + 1].lesson.id, 'Next lesson →', 'btn btn-primary'));
+  if (lessons[at + 1]) actions.push(link('/c/' + course.id + '/' + lessons[at + 1].module.id + '/' + lessons[at + 1].lesson.id, 'Next lesson →', 'btn btn-primary'));
   root.append(h('div.btn-row.lesson-actions', ...actions));
   return root;
 }
