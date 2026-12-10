@@ -190,3 +190,6 @@ body { background:var(--bg); background-image:radial-gradient(ellipse at 78% 0%,
 .quiz-result{margin:1rem 0;padding:1.15rem 1.25rem;border:1px solid rgba(32,217,243,.28);border-radius:14px;background:var(--info-bg);color:var(--ink)}
 .quiz-result strong{font-size:1.08rem}
 .quiz-result p{margin:.35rem 0 0;color:var(--ink-2)}
+
+.quiz-result.is-passed{border-color:rgba(66,214,160,.38);background:var(--ok-bg)}
+.quiz-result.is-passed strong{color:var(--ok)}
