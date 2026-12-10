@@ -290,3 +290,48 @@ body { background:var(--bg); background-image:radial-gradient(ellipse at 78% 0%,
 @media (max-width: 700px) {
   .dashboard-resume-note { font-size: .78rem; }
 }
+
+
+/* Module learning pathway: visible progress, clear next step and accessible status. */
+.module-progress-panel {
+  margin: 1.5rem 0 2rem;
+  padding: clamp(1.1rem, 2.5vw, 1.65rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--surface-2) 78%, transparent));
+  box-shadow: var(--shadow);
+}
+.module-progress-heading,
+.module-progress-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.module-progress-heading h2 { margin: .2rem 0 0; font-size: clamp(1.15rem, 2.2vw, 1.45rem); }
+.module-progress-count { color: var(--info); font-size: 1.15rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.module-progress-track {
+  height: .65rem;
+  margin: 1.1rem 0 .55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.module-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--info), var(--ok));
+  transition: width .35s ease;
+}
+.module-progress-footer { color: var(--ink-3); font-size: .82rem; }
+.module-next-action { margin-top: 1.1rem; }
+.module-finished-note { margin: 1rem 0 0; color: var(--ok); font-size: .9rem; line-height: 1.55; }
+@media (max-width: 520px) {
+  .module-progress-heading { align-items: flex-start; }
+  .module-progress-footer { font-size: .76rem; }
+  .module-next-action { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-progress-track span { transition: none; }
+}
