@@ -234,25 +234,63 @@ async function renderLesson(course, module, lesson) {
 }
 async function renderQuiz(course, module) {
   const doc = await loadDoc(course.id, module.id, module.quiz || 'quiz.md');
-  const root = page('Knowledge check · ' + module.title, 'Review the questions and explanations in this module assessment.');
+  const root = page('Knowledge check · ' + module.title, 'Answer the questions, then submit to see your score and review the explanations.');
   root.append(link('/c/' + course.id + '/' + module.id, '← Back to module'));
+  const questions = [];
   for (const node of doc.nodes) {
     if (node.type === 'md') root.append(prose(node.text));
     else if (node.type === 'container' && node.name === 'question') {
-      const box = h('section.content-panel', h('h2', node.args?.[1] || 'Question'), prose(node.main));
       const choices = (node.sections || []).filter(s => s.name === 'choice');
+      if (!choices.length) continue;
       const answer = choices.find(s => /correct/i.test(s.arg));
-      choices.forEach((s, i) => {
-        const label = h('label.quiz-choice', h('input', { type:'radio', name:node.args?.[0] || 'q' }), h('span', s.text));
-        label.querySelector('input').addEventListener('change', () => {
-          box.querySelectorAll('.quiz-feedback').forEach(e => e.remove());
-          box.append(h('p.quiz-feedback', answer && s === answer ? 'Correct. ' + (getSection(node, 'explain') || '') : 'Not quite. Review the explanation and try again.'));
-        });
+      const name = 'quiz-' + (node.args?.[0] || questions.length);
+      const box = h('section.content-panel.quiz-question',
+        h('h2', node.args?.[1] || 'Question ' + (questions.length + 1)),
+        prose(node.main)
+      );
+      const options = choices.map((choice, i) => {
+        const input = h('input', { type:'radio', name, value:String(i) });
+        const label = h('label.quiz-choice', input, h('span', choice.text));
         box.append(label);
+        return { input, label, choice };
       });
+      questions.push({ node, box, options, answer });
       root.append(box);
     }
   }
+  if (!questions.length) {
+    root.append(h('p.search-hint', 'No multiple-choice questions were found in this assessment.'));
+    return root;
+  }
+  const quizKey = module.key + '#quiz';
+  const previous = store.quiz(quizKey);
+  if (previous) root.append(h('p.quiz-previous-score', 'Previous best: ' + previous.best + ' of ' + previous.total + (previous.passed ? ' · Passed' : ' · Keep practising')));
+  const result = h('section.quiz-result', { hidden:true, role:'status', 'aria-live':'polite' });
+  const submit = h('button.btn.btn-primary', { type:'button', onclick: () => {
+    const answered = questions.filter(q => q.options.some(o => o.input.checked)).length;
+    if (!answered) { result.hidden = false; result.textContent = 'Choose an answer before submitting your quiz.'; return; }
+    const correct = questions.filter(q => q.answer && q.options.some(o => o.input.checked && o.choice === q.answer)).length;
+    const gained = store.recordQuiz(quizKey, correct, questions.length, 0.7);
+    const passed = correct / questions.length >= 0.7;
+    questions.forEach(q => {
+      q.options.forEach(o => {
+        o.input.disabled = true;
+        o.label.classList.toggle('is-correct', o.choice === q.answer);
+        o.label.classList.toggle('is-wrong', o.input.checked && o.choice !== q.answer);
+      });
+      q.box.append(h('p.quiz-feedback', q.answer
+        ? (q.options.some(o => o.input.checked && o.choice === q.answer) ? 'Correct. ' : 'Review this one. ') + (getSection(q.node, 'explain') || '')
+        : 'No correct answer was marked for this question. Review the lesson content.'));
+    });
+    result.hidden = false;
+    result.replaceChildren(
+      h('strong', (passed ? 'Assessment passed' : 'Keep practising') + ' · ' + correct + ' / ' + questions.length),
+      h('p', (passed ? 'Good work. You have demonstrated a solid understanding of this module.' : 'You need at least 70% to pass. Review the explanations and revisit the lesson, then try again.') + (gained ? ' You earned ' + gained + ' XP.' : ''))
+    );
+    submit.disabled = true;
+    submit.textContent = 'Quiz submitted';
+  } }, 'Submit answers');
+  root.append(h('div.btn-row', submit), result);
   return root;
 }
 async function renderRoute() {
