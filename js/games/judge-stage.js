@@ -100,6 +100,15 @@ export function createJudgeStage() {
       const my = ++token;
       mode = result.mode || mode;
       const cases = result.cases || [];
+      if (result.harness_error || !cases.length) {
+        const message = result.harness_error || 'The challenge did not return any test cases. Check the game configuration and try again.';
+        list.replaceChildren(h('li.case.is-bad',
+          h('div.case-head', STATUS_ICON.bad(), h('strong', 'Challenge engine')),
+          h('div.case-body', { hidden:false }, h('p.case-error', icon('bug', 14), h('span', message)))
+        ));
+        summary.textContent = 'The challenge checks could not be completed.';
+        return;
+      }
       const cards = cases.map((c) => card(c, c));
       list.replaceChildren(...cards.map((x) => x.el));
       const animate = autoplay && !prefersReducedMotion();
