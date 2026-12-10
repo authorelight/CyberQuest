@@ -38,6 +38,16 @@ jobs:
         run: npm ci --prefix tools
       - name: Run full Python, exercise, quiz and Cyber Lab tests
         run: npm run validate --prefix tools -- --strict
+      - name: Install Chromium for browser tests
+        run: |
+          npm install --global playwright
+          playwright install --with-deps chromium
+      - name: Run desktop browser smoke tests
+        env:
+          NODE_PATH: ${{ env.RUNNER_TOOL_CACHE }}
+        run: NODE_PATH="$(npm root -g)" node tools/smoke.mjs
+      - name: Run mobile browser smoke tests
+        run: NODE_PATH="$(npm root -g)" node tools/smoke.mjs --mobile --fast
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
