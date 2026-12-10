@@ -131,6 +131,11 @@ for reason in stop_reasons:
     print("Pause and report:", reason)
 ```
 
+
+A second important habit is to distinguish a tool's output from the conclusion you draw from it. A command may report that a port is open, but that does not prove that the service is vulnerable. A browser may display an access-denied page, but that does not prove that every protected route is correctly secured. Record the observation first, then explain what it does and does not establish.
+
+When you are unsure, write down the uncertainty. A professional report can state that a question remains unverified and recommend a safe next step. Honest limits make a report more useful, not less valuable. They prevent readers from treating an assumption as a confirmed finding.
+
 %% question q-lab-stop-condition | choice
 During a practice task, a result suggests that the target may be a live third-party service rather than the supplied lab host. What is the correct response?
 %% choice
