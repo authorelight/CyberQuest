@@ -335,3 +335,37 @@ body { background:var(--bg); background-image:radial-gradient(ellipse at 78% 0%,
 @media (prefers-reduced-motion: reduce) {
   .module-progress-track span { transition: none; }
 }
+
+
+/* Guided lesson reader: clear context, section navigation and a calmer reading measure. */
+.lesson-page { max-width: 62rem; }
+.lesson-meta-strip {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.55rem 1rem;
+  margin:1.15rem 0 .55rem; color:var(--ink-3); font-size:.78rem;
+}
+.lesson-position { color:var(--info); font-size:.68rem; font-weight:850; letter-spacing:.1em; }
+.lesson-meta-status { margin-left:auto; color:var(--ok); font-weight:650; }
+.lesson-overall-progress { height:4px; margin:0 0 1.2rem; overflow:hidden; border-radius:999px; background:var(--surface-2); }
+.lesson-overall-progress span { display:block; height:100%; background:linear-gradient(90deg,var(--info),var(--ok)); }
+.lesson-content { max-width: min(100%, 48rem); margin:1.4rem auto 0; }
+.lesson-content > * + * { margin-top:1.35rem; }
+.lesson-content .prose { max-width:100%; }
+.lesson-content .prose h2 { scroll-margin-top:1.5rem; }
+.lesson-content .prose h3 { scroll-margin-top:1.5rem; }
+.lesson-toc {
+  margin:1.25rem 0; padding:.9rem 1.1rem;
+  border:1px solid var(--rule); border-radius:var(--r-md); background:var(--surface);
+}
+.lesson-toc summary { color:var(--ink); font-weight:700; }
+.lesson-toc nav { margin-top:.75rem; }
+.lesson-toc ol { display:grid; gap:.4rem; margin:0; padding-left:1.3rem; color:var(--ink-2); }
+.lesson-toc a { color:var(--info); text-decoration:none; }
+.lesson-toc a:hover { text-decoration:underline; }
+.lesson-toc-ht3 { margin-left:.8rem; font-size:.9rem; }
+.lesson-actions { justify-content:space-between; margin-top:2rem; padding-top:1.2rem; border-top:1px solid var(--rule); }
+@media(max-width:560px) {
+  .lesson-meta-strip { gap:.45rem .75rem; font-size:.74rem; }
+  .lesson-meta-status { margin-left:0; }
+  .lesson-actions { display:grid; grid-template-columns:1fr; }
+  .lesson-actions .btn { width:100%; justify-content:center; }
+}

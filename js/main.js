@@ -222,7 +222,23 @@ function renderModule(course, module) {
 async function renderLesson(course, module, lesson) {
   const doc = await loadDoc(course.id, module.id, lesson.file);
   const root = page(doc.meta.title || lesson.title, lesson.summary || '');
+  root.classList.add('lesson-page');
   root.append(link('/c/' + course.id + '/' + module.id, '← ' + module.title));
+
+  const lessons = flattenLessons(course);
+  const at = lessons.findIndex(x => x.lesson.key === lesson.key);
+  const lessonWords = doc.nodes.filter(n => n.type === 'md' || (n.type === 'container' && n.name !== 'file'))
+    .map(n => n.type === 'md' ? n.text : n.main).join(' ').trim().split(/\\s+/).filter(Boolean).length;
+  const readMinutes = lesson.minutes || Math.max(1, Math.ceil(lessonWords / 220));
+  const lessonDone = store.isLessonDone(lesson.key);
+  root.append(h('section.lesson-meta-strip',
+    h('span.lesson-position', 'LESSON ' + (at + 1) + ' OF ' + lessons.length),
+    h('span', readMinutes + ' min read'),
+    h('span.lesson-meta-status', lessonDone ? '✓ Completed' : 'In progress')
+  ));
+  root.append(h('div.lesson-overall-progress',
+    h('span', { style:'width:' + (lessons.length ? Math.round((at + (lessonDone ? 1 : 0)) / lessons.length * 100) : 0) + '%' })
+  ));
 
   // Read-aloud uses the browser's built-in speech engine; no audio service or account is required.
   const reader = h('section.read-aloud-panel',
@@ -263,7 +279,7 @@ async function renderLesson(course, module, lesson) {
     const voices = window.speechSynthesis.getVoices();
     const english = voices.find(v => /^en(-|_)/i.test(v.lang));
     if (english) utterance.voice = english;
-    utterance.onstart = () => { startRead.disabled = true; pauseRead.disabled = false; stopRead.disabled = false; readStatus.textContent = 'Reading lesson introduction…'; };
+    utterance.onstart = () => { startRead.disabled = true; pauseRead.disabled = false; stopRead.disabled = false; readStatus.textContent = 'Reading lesson…'; };
     utterance.onend = () => { startRead.disabled = false; pauseRead.disabled = true; stopRead.disabled = true; pauseRead.textContent = 'Pause'; readStatus.textContent = 'Finished reading this lesson.'; };
     utterance.onerror = () => { startRead.disabled = false; pauseRead.disabled = true; stopRead.disabled = true; readStatus.textContent = 'Audio could not be played. Check your browser’s speech settings.'; };
     window.speechSynthesis.speak(utterance);
@@ -276,27 +292,43 @@ async function renderLesson(course, module, lesson) {
   stopRead.addEventListener('click', stopReading);
   root.append(reader);
 
-  const lessonFiles = Object.fromEntries(doc.nodes
+  const content = h('article.lesson-content');\n  const lessonFiles = Object.fromEntries(doc.nodes
     .filter(node => node.type === 'container' && node.name === 'file' && node.args?.[0])
     .map(node => [node.args[0], node.main + '\n']));
   for (const node of doc.nodes) {
-    if (node.type === 'md') root.append(prose(node.text));
+    if (node.type === 'md') content.append(prose(node.text));
     else if (node.type === 'container') {
       if (node.name === 'file') continue;
       if (['tip','warn','note','key','redteam','blueteam'].includes(node.name)) {
-        root.append(h('aside.callout', h('strong', node.args?.[0] || node.name), prose(node.main)));
+        content.append(h('aside.callout', h('strong', node.args?.[0] || node.name), prose(node.main)));
       } else if (node.name === 'exercise') {
-        root.append(createExercise(node, { key:module.key, files:lessonFiles }));
+        content.append(createExercise(node, { key:module.key, files:lessonFiles }));
       } else if (node.name === 'question') {
-        root.append(createQuestion(node, { key:module.key, mode:'inline' }));
+        content.append(createQuestion(node, { key:module.key, mode:'inline' }));
       }
     }
   }
-  const lessons = flattenLessons(course);
-  const at = lessons.findIndex(x => x.lesson.key === lesson.key);
+  const headings = [...content.querySelectorAll('.prose h2, .prose h3')];
+  headings.forEach((heading, index) => {
+    const slug = heading.textContent.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+    heading.id = 'lesson-section-' + (index + 1) + '-' + slug;
+  });
+  if (headings.length >= 3) {
+    const toc = h('details.lesson-toc',
+      h('summary', 'On this page · ' + headings.length + ' sections'),
+      h('nav', { 'aria-label':'Lesson sections' },
+        h('ol', ...headings.map(heading => h('li.lesson-toc-' + heading.tagName.toLowerCase(),
+          h('a', { href:'#' + heading.id }, heading.textContent)
+        )))
+      )
+    );
+    root.append(toc);
+  }
+  root.append(content);
+
   const actions = [];
   if (lessons[at - 1]) actions.push(link('/c/' + course.id + '/' + lessons[at - 1].module.id + '/' + lessons[at - 1].lesson.id, '← Previous lesson'));
-  if (!store.isLessonDone(lesson.key)) actions.push(h('button.btn.btn-primary', { type:'button', onclick: () => { stopReading(); store.completeLesson(lesson.key); renderRoute(); } }, 'Mark lesson complete'));
+  if (!lessonDone) actions.push(h('button.btn.btn-primary', { type:'button', onclick: () => { stopReading(); store.completeLesson(lesson.key); renderRoute(); } }, 'Mark lesson complete'));
   else actions.push(h('span.status-pill', '✓ Lesson completed'));
   if (lessons[at + 1]) actions.push(link('/c/' + course.id + '/' + lessons[at + 1].module.id + '/' + lessons[at + 1].lesson.id, 'Next lesson →', 'btn btn-primary'));
   root.append(h('div.btn-row.lesson-actions', ...actions));
