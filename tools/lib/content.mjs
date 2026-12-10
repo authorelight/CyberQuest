@@ -22,7 +22,7 @@ let CONTENT = path.join(ROOT, 'content');
 const GATE = { module: 0, lesson: 0 };
 const LEVELS = new Set(['beginner', 'intermediate', 'advanced']);
 const QUESTION_TYPES = new Set(['choice', 'multi', 'predict', 'fill', 'order']);
-const KNOWN_LANGS = new Set(['python', 'py', 'output', 'text', 'console', 'bash', 'sh', 'json', 'csv', 'html', 'css', 'js', 'javascript', 'yaml', 'toml', 'ini', 'diff', 'sql', 'md', 'markdown']);
+const KNOWN_LANGS = new Set(['python', 'py', 'output', 'text', 'console', 'bash', 'sh', 'shell', 'zsh', 'json', 'csv', 'html', 'css', 'js', 'javascript', 'yaml', 'toml', 'ini', 'diff', 'sql', 'md', 'markdown']);
 const PY = new Set(['python', 'py']);
 const ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
@@ -409,7 +409,7 @@ async function checkLesson(file, lesson, run, rep, links) {
         const q = questionSpec(node);
         for (const code of questionCode(q)) ctx.snips.push({ code, base: 0, what: `question ${q.id}` });
         scanQuestion(q, node.line, ctx);
-      } else if (['tip', 'warn', 'note', 'key'].includes(node.name)) {
+      } else if (['tip', 'warn', 'note', 'key', 'redteam', 'blueteam'].includes(node.name)) {
         if (!node.main.trim()) rep.problem(w, `empty "${node.name}" callout`);
         lintProse(node.main, w, { line: node.line, text: node.main }, rep, ctx);
         scanStyle(node.main, node.line, ctx);
