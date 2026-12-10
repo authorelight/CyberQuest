@@ -47,6 +47,37 @@ function progressText(m) {
   const p = moduleProgress(m, store.state);
   return p.complete ? 'Completed' : p.lessonsDone + '/' + p.lessonsTotal + ' lessons · ' + p.pct + '%';
 }
+
+function moduleCard(module, courseId) {
+  const progress = moduleProgress(module, store.state);
+  const total = progress.lessonsTotal || 0;
+  const done = progress.lessonsDone || 0;
+  const complete = !!progress.complete;
+  const action = complete ? 'Review module' : done ? 'Continue module' : 'Explore module';
+  return h('article.card.module-card',
+    h('div.module-card-top',
+      h('span.module-card-label', complete ? 'COMPLETED' : done ? 'IN PROGRESS' : 'LEARNING MODULE'),
+      h('span.module-card-count', done + ' / ' + total)
+    ),
+    h('div.card-body',
+      h('h2', module.title),
+      module.summary ? h('p', module.summary) : null,
+      h('div.module-card-progress', {
+        role:'progressbar',
+        'aria-label':module.title + ' lesson progress',
+        'aria-valuemin':'0',
+        'aria-valuemax':String(total),
+        'aria-valuenow':String(done)
+      }, h('span', { style:'width:' + (progress.pct || 0) + '%' })),
+      h('p.module-card-meta', complete ? 'All lessons completed' : (progress.pct || 0) + '% complete · ' + Math.max(0,total-done) + ' lessons to go')
+    ),
+    link('/c/' + courseId + '/' + module.id, action + ' →', 'btn ' + (complete ? 'btn-secondary' : 'btn-primary'))
+  );
+}
+function moduleGrid(modules, courseId) {
+  return h('div.card-grid.module-card-grid', ...(modules || []).map(m => moduleCard(m, courseId)));
+}
+
 function routeInfo() {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [path, qs = ''] = raw.split('?');
@@ -55,9 +86,9 @@ function routeInfo() {
 function setTitle(title) { document.title = title + ' · ' + SITE.name; }
 function showError(err) {
   console.error(err);
-  mainEl.replaceChildren(page('This page could not load', 'CyberQuest encountered a problem while opening this page. Your saved progress has not been changed.'),
-    h('pre.code-static.output', h('code', String(err?.message || err))),
-    link('/', 'Return to dashboard', 'btn btn-primary'));
+  mainEl.replaceChildren(page('This page could not load', 'CyberQuest could not open this content. Your saved progress has not been changed.'),
+    h('p.error-guidance', 'Check your connection and try again. If the problem continues, return to your dashboard and open the lesson again.'),
+    h('div.btn-row', h('button.btn.btn-primary', { type:'button', onclick:renderRoute }, 'Try again'), link('/', 'Return to dashboard', 'btn btn-secondary')));
   setTitle('Page unavailable');
 }
 async function getCourse(id) {
@@ -133,7 +164,7 @@ function renderHome(course) {
   });
   root.append(searchPanel);
   root.append(h('div.section-heading', h('h2', 'Your learning pathway'), h('p', course.summary || 'Choose a module to begin.')));
-  root.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+  root.append(moduleGrid(course.modules, course.id));
   return root;
 }
 function renderCourse(course) {
@@ -141,9 +172,9 @@ function renderCourse(course) {
   root.append(link('/', '← Dashboard'));
   for (const line of course.lineList || []) {
     root.append(h('div.section-heading', h('h2', line.title || 'Learning modules'), line.summary ? h('p', line.summary) : null));
-    root.append(h('div.card-grid', ...line.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+    root.append(moduleGrid(line.modules, course.id));
   }
-  if (!course.lineList?.length) root.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+  if (!course.lineList?.length) root.append(moduleGrid(course.modules, course.id));
   return root;
 }
 function renderModule(course, module) {
@@ -592,7 +623,7 @@ async function renderRoute() {
       if (badgeCards.length) node.append(h('div.badge-grid', ...badgeCards));
       else node.append(h('div.badge-grid', h('p.search-hint', 'Your first achievement is waiting. Complete a lesson or solve a practice exercise to get started.')));
       node.append(h('div.section-heading', h('h2', 'Module progress'), h('p', 'Continue building your knowledge pathway.')));
-      node.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+      node.append(moduleGrid(course.modules, course.id));
     } else if (parts[0] === 'certificate') {
       const course = await getCourse(parts[1]);
       node = renderCertificate(course);
