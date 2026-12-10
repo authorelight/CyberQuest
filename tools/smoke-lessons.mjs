@@ -42,6 +42,14 @@ for (const courseId of index.courses) {
     }
   }
 }
+// SMOKE_ONLY=01-security-mindset,02-linux-command-line limits the run to some modules while writing content.
+const ONLY = (process.env.SMOKE_ONLY || '').split(',').filter(Boolean);
+if (ONLY.length) {
+  for (const list of [lessons, modules]) {
+    const keep = list.filter(item => ONLY.includes(item.moduleId));
+    list.splice(0, list.length, ...keep);
+  }
+}
 if (!lessons.length) throw new Error('No lesson pages were found.');
 
 const { chromium } = loadPlaywright();
@@ -228,6 +236,12 @@ try {
     const quizSaved = await page.evaluate(key => JSON.parse(localStorage.getItem('cq:v1') || '{}').quizzes?.[key]?.passed, `${M.courseId}/${M.moduleId}#quiz`);
     if (!quizSaved) throw new Error(`${M.moduleId}: passed quiz was not saved`);
   }
+  // The certificate needs every module, so a partial run (SMOKE_ONLY) stops here.
+  if (ONLY.length) {
+    if (errors.length) throw new Error(errors.slice(0,12).join('\n'));
+    console.log(`\nPartial lesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${examplesRun} live examples run, ${labCommands} lab commands typed, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
+    process.exitCode = 0;
+  } else {
   // Complete the local progress record through the same store API used by the app.
   const progressLessons = lessons.map(item => ({ courseId:item.courseId, moduleId:item.moduleId, lessonId:item.lesson.id }));
   const progressModules = modules.map(item => ({
@@ -265,6 +279,7 @@ try {
   if (!(await page.locator('.certificate-actions .btn-primary').innerText()).includes('Print')) throw new Error('certificate print action is missing');
   if (errors.length) throw new Error(errors.slice(0,12).join('\n'));
   console.log(`\nLesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${examplesRun} live examples run, ${labCommands} lab commands typed, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
+  }
 } finally {
   await context.close().catch(() => {});
   await browser.close().catch(() => {});

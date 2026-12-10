@@ -16,6 +16,11 @@ def setup(level):
         exec(compile(prelude, "<prelude>", "exec"), names)
     return {"names": names}
 
+def _prelude_names(level):
+    """The names a level's %% prelude defines, fresh for each run, so tests see them too."""
+    names = setup(level).get("names") or {}
+    return {k: v for k, v in names.items() if not k.startswith("__")}
+
 def _normal(text, level):
     text = str(text or "").replace("\r\n", "\n").strip()
     if str(cfg(level, "ignore_space", "false")).lower() in ("1", "true", "yes"):
@@ -58,7 +63,7 @@ def finish(ctx):
             hidden = "hidden" in arg.lower().split()
             label = " ".join(x for x in arg.split() if x.lower() != "hidden") or "Test {}".format(index + 1)
             expected = (outs[index].get("text", "") if index < len(outs) else "")
-            result = run_source(source, files=None, stdin=item.get("text", ""))
+            result = run_source(source, names=_prelude_names(level), files=None, stdin=item.get("text", ""))
             got = result.get("stdout", "")
             error = result.get("error")
             ok = not error and _normal(got, level) == _normal(expected, level)
@@ -68,7 +73,7 @@ def finish(ctx):
                 "error": _error_text(error) if error else ""
             })
     elif mode == "function":
-        initial = run_source(source)
+        initial = run_source(source, names=_prelude_names(level))
         ns = initial.get("ns") or {}
         if initial.get("error"):
             cases.append({"name": "Program setup", "hidden": False, "ok": False, "input": "", "expected": "", "got": "", "error": _error_text(initial["error"])})
@@ -90,7 +95,7 @@ def finish(ctx):
                     ok, err, got = False, "{}: {}".format(type(exc).__name__, exc), ""
                 cases.append({"name": label, "hidden": hidden, "ok": ok, "input": item.get("text", ""), "expected": expected_text, "got": got, "error": err})
     elif mode == "script":
-        initial = run_source(source)
+        initial = run_source(source, names=_prelude_names(level))
         ns = initial.get("ns") or {}
         if initial.get("error"):
             cases.append({"name": "Program setup", "hidden": False, "ok": False, "input": "", "expected": "", "got": "", "error": _error_text(initial["error"])})

@@ -1,0 +1,98 @@
+# Curriculum map: Cybersecurity from zero
+
+This is the plan for the cybersecurity course: who the learner is, the story that runs through all fifteen modules, the lab they practise in, and what each module teaches. Read it with [`AUTHORING.md`](AUTHORING.md) (file formats), [`AUTHOR-BRIEF.md`](AUTHOR-BRIEF.md) (method and quality bar) and [`GAMES.md`](GAMES.md) (games). Where those guides talk about the Python course, the rules for style, questions, exercises and games still apply here.
+
+## 1. Who it is for
+
+A complete beginner: an adult with no technical background, or a curious teenager. They can use a phone and a web browser. They have never opened a terminal. By the end they can think like a defender, use the Linux command line, read network and web traffic, automate checks with Python, find and explain common weaknesses, and run a small, authorised security assessment from plan to report.
+
+**Python.** CyberQuest has a separate Python course. This course does not teach Python from zero. It uses small, readable Python and explains each new piece in one or two plain sentences the first time it appears ("`for line in lines:` repeats the indented lines once for every line of the log"). When a lesson needs more than that, it says that the Python course covers it properly. Keep code short, use clear names, and prefer the standard library. `course.json` sets `"conceptGate": false`, so the Python course's teaching-order check is off for this course.
+
+## 2. The story
+
+**TundeMart Ltd** is Tunde Bakare's grocery business in Lagos. It began as a market stall and now takes orders online and delivers across the city. Tunde has hired the learner as a trainee security analyst, with written permission to assess TundeMart's systems for one week (12 to 16 March 2026).
+
+The cast:
+
+| Person | Role |
+| --- | --- |
+| **Tunde Bakare** | Managing director. Not technical. Cares about customers, money and reputation. Signs the permission letter. |
+| **Zainab Yusuf** | Operations and project lead. Organised, the learner's day-to-day contact and emergency stop. |
+| **Chidi Okafor** | TundeMart's only developer. Clever, busy, takes shortcuts. Built the shop and the servers. |
+| **Amara** | A computer science student doing the same trainee programme. She asks the questions a beginner asks and makes the mistakes a beginner makes. |
+| **Emeka Eze** | A former TundeMart employee who left in January 2026. His account was never closed. |
+
+**The incident.** The course slowly uncovers one realistic attack on TundeMart's web server on the morning of 12 March. Each module finds a piece of it; the capstone puts it together:
+
+1. 09:02 to 09:04: an address in `203.0.113.0/24` guesses SSH passwords, probes web paths, downloads the exposed `.env` file (which contains the database password) and tries SQL injection with an automated tool.
+2. 09:05: someone at `198.51.100.77` logs in over SSH as **emeka** with a password. The account should have been closed in January. They try `sudo` and are refused.
+3. 09:07: the same address tests the search page for cross-site scripting.
+4. 09:09: they edit `/tmp/.cache/update.sh`, a world-writable script that a cron job runs as `www-data` every five minutes. Chidi wrote it as a cache cleaner; it now downloads and runs a program from `198.51.100.23`.
+5. 09:10 onwards: the server talks to `198.51.100.23` (port 80, then port 4444) and sends out about 48 KB.
+
+The weaknesses behind it, and others the learner finds on the way: an exposed `.env`, an SQL error on the product API, reflected input on `/search`, a former employee's live account, SSH allowing root and passwords, a world-writable cron script and backup script, MySQL and a forgotten Python web server open to everyone, outdated packages, old TLS versions, missing security headers and weak cookie flags. The **staging** server (`10.10.0.22`) is the "good" copy: hardened headers, safe cookies, input validation. Learners compare the two.
+
+## 3. The lab
+
+`js/lib/labshell.js` is a simulated Linux lab, offline and deterministic. Lessons open it with a fence:
+
+````
+```shell sim label="Analyst workstation"
+cat scope.txt
+grep -c "Failed password" evidence/auth.log
+```
+````
+
+Every line is a suggested command (the first is typed in for the learner; each becomes a button). Add `host="web01"` to start on the shop's web server. The validator runs every suggested command and rejects ones the lab cannot do or that hit a missing file or an unknown host. Type `help` in any terminal for the command list.
+
+| Machine | Address | What is there |
+| --- | --- | --- |
+| `lab-ws` (start here) | `10.10.0.5` | `~/scope.txt`, `~/roe.txt`, `~/notes.txt`, `~/evidence/` (`auth.log`, `access.log`, `alerts.json`, `flows.csv`, `inventory.csv`, `ct-search.txt`, `suspicious-sms.txt`), `~/downloads/` (`pos-update.bin`, its `.sha256`, and a tampered `pos-update-mirror.bin`) |
+| `web01` / `shop.tundemart.internal` | `10.10.0.21` | The shop server. Reach it with `ssh web01`, leave with `exit`. Planted findings: see section 2. `sudo` is allowed for `ufw`, `tcpdump` and `systemctl status` only. |
+| `staging.tundemart.internal` | `10.10.0.22` | Hardened copy of the shop (for `curl`, `nmap`) |
+| `db.tundemart.internal` | `10.10.0.31` | Database server (ports 22 and 3306) |
+| `files.tundemart.internal` | `10.10.0.41` | Old Windows file server (FTP, SMB, remote desktop) |
+| `pos`, `gw` | `10.10.0.50`, `10.10.0.1` | **Out of scope.** Active tools refuse them, and say why. |
+| `tundemart.example` | `192.0.2.x` | Public DNS and WHOIS (passive look-ups are fine). `www` answers `curl`. |
+
+Addresses outside the lab use documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`), which are reserved for examples and never belong to a real person. The lab clock reads Thu 12 March 2026, 09:15 WAT.
+
+When a lesson gives the same evidence to Python, copy the file text from `labshell.js` into a `%% file` block, so the terminal and the code always agree.
+
+## 4. Lesson shape
+
+Each lesson: a short story opening, four to six `##` sections, a `## Your turn` section with three exercises (warm-up, standard, "Challenge: ..."), and `## What you learned` (four to seven bullets). Aim for 1,000 to 1,500 words of prose, six or more runnable Python examples, two or three inline questions of mixed types, and at least one lab terminal when the topic has a command-line side. Use the **redteam** and **blueteam** callouts to show both sides of an idea: how an attacker would think about it, and how a defender closes it. Explain every new word in plain English the first time, with an everyday comparison where it helps, and say where the comparison stops being accurate.
+
+Safety rule for content: teach how attacks work at the level a defender needs to recognise and stop them, always inside the lab or in local Python, always with permission. Never give steps for attacking a real system.
+
+## 5. Modules
+
+**Foundations**
+
+1. **The Security Mindset** (game: Scope Guard). What security protects (confidentiality, integrity, availability), assets, threats, vulnerabilities and risk; ethics, the law, written permission, scope and rules of engagement; attack surfaces and trust boundaries; working safely with notes and a method.
+2. **Linux Command Line for Security** (Permission Auditor). Files and folders, paths, reading files; users, groups and permissions (`ls -l`, `chmod`, octal modes); pipes, `grep`, `sort`, `uniq`, `cut`, `awk` on logs; processes, services, ports and `ssh`.
+3. **Networking Essentials** (Packet Router). Layers and packets (TCP/IP), TCP and UDP; IPv4 addresses, private ranges and CIDR subnets (Python `ipaddress`); ports, services and scanning in scope; DNS, DHCP and ARP.
+
+**Web and crypto**
+
+4. **HTTP and Web Anatomy** (Header Inspector). Requests, methods and status codes; headers and security headers; cookies, sessions and cookie flags; origins, the same-origin policy and CORS.
+5. **Python for Security Automation** (Log Triage Bot). Parsing logs; regular expressions for indicators; JSON alerts; turning checks into small functions that return findings.
+6. **Cryptography Basics** (Integrity Vault). Hashes and file integrity; symmetric encryption, encoding versus encryption, HMAC; public keys, signatures and certificates; TLS and common mistakes (weak randomness, keys in files, old protocol versions).
+
+**Assessment**
+
+7. **Reconnaissance and OSINT** (Surface Mapper). Passive versus active recon and its ethics; DNS records and certificate transparency; asset inventory and shadow IT; checking scope before touching anything.
+8. **Vulnerability Analysis and Triage** (Triage Queue). CVEs and affected versions; CVSS and severity bands; misconfigurations versus software bugs; prioritising fixes.
+9. **Web Injection and SQLi Defence** (Query Shield). Why injection happens (data treated as code); SQL injection in a local SQLite database and parameterised queries; command and template boundaries; strict allowlist validation.
+
+**Defence**
+
+10. **Client-Side Web Defence** (CSP Builder). Output encoding and cross-site scripting; CSRF and tokens; clickjacking and frame protections; Content Security Policy.
+11. **Authentication and Access Control** (Gatekeeper). Salted, slow password hashing; broken access control (IDOR); sessions and JWTs; MFA (TOTP), roles and offboarding.
+12. **Network Defence and Traffic Analysis** (Firewall Engine). Reading flows and captures; firewall rules and default deny; IDS and IPS, signatures and false positives; spotting exfiltration.
+
+**Operations**
+
+13. **System Hardening and Least Privilege** (Baseline Verifier). Least privilege for people and services; SSH and Linux baselines; services, cron jobs and dangerous file permissions; patch management and version comparison.
+14. **SOC Logging and Incident Response** (Timeline Builder). Central logging and timelines; alert triage; the attack lifecycle; containment, recovery and blameless post-incident reviews.
+15. **Capstone: an Authorised Security Engagement** (Final Audit). Plan the assessment; correlate findings across network, host, web and logs into one story; write an executive summary for Tunde and technical findings for Chidi; verify the fixes and plan the next steps of a security career.
