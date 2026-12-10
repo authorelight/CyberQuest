@@ -27,4 +27,7 @@ for (const [source, target] of files) {
   if (!fs.existsSync(from)) throw new Error('Missing Fontsource asset: ' + source + '. Run npm ci --prefix tools first.');
   fs.copyFileSync(from, to);
 }
-console.log('Copied ' + files.length + ' self-hosted IBM Plex font files to /fonts/.');
+const license = path.join(root, 'tools/node_modules/@fontsource/ibm-plex-sans/LICENSE');
+if (!fs.existsSync(license)) throw new Error('Missing IBM Plex SIL Open Font License file.');
+fs.copyFileSync(license, path.join(output, 'OFL-1.1.txt'));
+console.log('Copied ' + files.length + ' self-hosted IBM Plex font files and their licence to /fonts/.');
