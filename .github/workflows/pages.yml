@@ -31,8 +31,12 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: npm run lint
-      - name: Validate course content and tests
+      - name: Validate course structure and JavaScript tests
         run: npm run build
+      - name: Install Python validation dependencies
+        run: npm ci --prefix tools
+      - name: Run browser-equivalent Python and game tests
+        run: npm run validate --prefix tools -- --strict
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
