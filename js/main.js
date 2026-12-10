@@ -6,7 +6,12 @@ import { h } from './lib/util.js';
 import { SITE } from './config.js';
 import { store, rankFor, prefs } from './store.js';
 import { nextThemeMode } from './lib/theme.js';
-import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } from './content.js';
+import { loadCourseList, loadCourse, loadDoc, fetchText, flattenLessons, moduleProgress } from './content.js';
+import { runner } from './py/runner.js';
+import { createEditor } from './ui/editor.js';
+import { createConsole, consoleHandlers } from './ui/console.js';
+import { parseGame, pythonLevel, harnessSource, firstInput, levelFiles } from './games/levels.js';
+import { createStage, engineInfo } from './games/engines.js';
 import { renderMarkdown } from './lib/markdown.js';
 import { questionSpec, normalizeOutput, blankAnswers, correctAnswerText } from './lib/specs.js';
 import { searchCurriculum } from './search.js';
@@ -235,33 +240,112 @@ async function renderLesson(course, module, lesson) {
 }
 async function renderGameBriefing(course, module) {
   const doc = await loadDoc(course.id, module.id, module.game || 'game.md');
-  const root = page(module.gameTitle || doc.meta.title || 'Cyber Lab challenge', module.gameSummary || 'Apply the ideas from this module in a guided cybersecurity challenge.');
+  const game = parseGame(doc);
+  const root = page(module.gameTitle || doc.meta.title || 'Cyber Lab challenge', module.gameSummary || 'Apply what you have learned in a safe, guided Python challenge.');
   root.append(link('/c/' + course.id + '/' + module.id, '← Back to module'));
   for (const node of doc.nodes) {
     if (node.type === 'md') root.append(prose(node.text));
-    else if (node.type === 'container' && node.name === 'level') {
-      const level = h('section.content-panel.game-level',
-        h('p.dashboard-kicker', 'CHALLENGE LEVEL'),
-        h('h2', node.args?.[1] || node.args?.[0] || 'Mission'),
-        prose(node.main)
-      );
-      for (const section of node.sections || []) {
-        if (section.name === 'hint') level.append(h('aside.callout', h('strong', 'Hint'), prose(section.text)));
-        else if (section.name === 'starter') level.append(h('h3', 'Starter code'), h('pre.code-static', h('code', section.text)));
-        else if (section.name === 'solution') {
-          const details = h('details.game-solution', h('summary', 'Reveal example solution'), h('pre.code-static', h('code', section.text)));
-          level.append(details);
-        } else if (['map','test','in','out','call','returns'].includes(section.name)) {
-          level.append(h('h3', section.name === 'map' ? 'Challenge map' : section.name === 'test' ? 'Test case' : 'Test data'), h('pre.code-static', h('code', section.text)));
-        }
-      }
-      root.append(level);
-    }
   }
-  root.append(h('aside.callout', h('strong', 'Challenge mode'), 'These mission briefings and starter examples are available. The interactive game runner is not yet connected to this restored course reader.'));
+  if (!game.levels.length) {
+    root.append(h('aside.callout', h('strong', 'Challenge unavailable'), 'No playable levels were found in this challenge file.'));
+    return root;
+  }
+  const progress = store.game(module.key);
+  root.append(h('section.content-panel.game-progress-strip',
+    h('strong', 'Your challenge progress'),
+    h('span', Object.keys(progress.levels || {}).length + ' of ' + game.levels.length + ' levels cleared')
+  ));
+  let harnessPromise = null;
+  const getHarness = () => {
+    if (!harnessPromise) harnessPromise = harnessSource(game.engine, fetchText);
+    return harnessPromise;
+  };
+  game.levels.forEach((level, index) => {
+    const levelKey = module.key + '#' + level.id;
+    const saved = store.game(module.key).levels?.[level.id];
+    const editor = createEditor({
+      value: level.starter || '',
+      minLines: 4,
+      maxLines: 24,
+      ariaLabel: 'Python editor for ' + level.title,
+      onFocus: () => runner.warm()
+    });
+    const stage = createStage(game.engine);
+    stage.preview(level);
+    const output = createConsole({ title: 'Run output', placeholder: 'Run your Python solution to see the result.' });
+    const status = h('p.game-run-status', { role:'status', 'aria-live':'polite' }, saved ? 'Best result: ' + saved.stars + ' star(s).' : 'Not attempted yet.');
+    const runBtn = h('button.btn.btn-primary', { type:'button' }, '▶ Run challenge');
+    const stopBtn = h('button.btn.btn-secondary', { type:'button', hidden:true, onclick:() => runner.stop() }, 'Stop');
+    const hintBox = h('div.game-hints');
+    let hintsShown = 0;
+    const hintBtn = h('button.btn.btn-ghost', { type:'button', disabled:!level.hints.length, onclick:() => {
+      if (hintsShown >= level.hints.length) return;
+      hintBox.append(prose(level.hints[hintsShown++]));
+      hintBtn.textContent = hintsShown < level.hints.length ? 'Show another hint (' + (level.hints.length - hintsShown) + ' left)' : 'All hints shown';
+      hintBtn.disabled = hintsShown >= level.hints.length;
+    } }, 'Show hint');
+    const solution = h('details.game-solution', h('summary', 'Reveal example solution'), h('pre.code-static', h('code', level.solution || 'No solution supplied.')));
+    let busy = false;
+    runBtn.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      runBtn.disabled = true;
+      stopBtn.hidden = false;
+      status.textContent = 'Preparing the Python environment…';
+      output.begin();
+      try {
+        const harness = await getHarness();
+        status.textContent = 'Running your solution against the challenge tests…';
+        const result = await runner.run({
+          mode: 'game',
+          code: editor.getValue(),
+          stdin: firstInput(level),
+          files: levelFiles(level),
+          harness,
+          level: pythonLevel(level),
+          interactive: false,
+          forward: true
+        }, consoleHandlers(output));
+        output.end(result, { source: editor.getValue() });
+        const gameResult = result && result.game;
+        if (gameResult) {
+          await stage.show(gameResult, { autoplay:true });
+          if (gameResult.passed) {
+            const recorded = store.recordGameLevel(module.key, level.id, gameResult.stars || 1, game.levels.length);
+            status.textContent = 'Challenge cleared · ' + gameResult.stars + ' star(s)' + (recorded.gained ? ' · +' + recorded.gained + ' XP' : '') + '. ' + (gameResult.message || '');
+          } else {
+            status.textContent = 'Not cleared yet. ' + (gameResult.message || 'Review the test results and try again.');
+          }
+        } else {
+          status.textContent = result?.error?.message || 'The Python engine could not return a challenge result.';
+        }
+      } catch (error) {
+        output.end({ error:{ kind:'engine', type:'EngineError', message:String(error?.message || error) } }, { source:editor.getValue() });
+        status.textContent = 'The challenge could not run: ' + String(error?.message || error);
+      } finally {
+        busy = false;
+        runBtn.disabled = false;
+        stopBtn.hidden = true;
+      }
+    });
+    const commands = engineInfo(game.engine, level).commands || [];
+    const commandBar = commands.length ? h('div.game-command-chips', ...commands.map(c => h('button.btn.btn-ghost.btn-sm', { type:'button', title:c.text, onclick:() => editor.insert(c.insert || c.sig) }, c.sig))) : null;
+    root.append(h('section.content-panel.game-level',
+      h('div.game-level-heading', h('div', h('p.dashboard-kicker', 'LEVEL ' + (index + 1) + ' OF ' + game.levels.length), h('h2', level.title)), saved ? h('span.status-pill', saved.stars + ' ★ best') : null),
+      prose(level.briefing),
+      stage.el,
+      h('h3', 'Write your Python solution'),
+      commandBar,
+      editor.el,
+      h('div.btn-row.game-actions', runBtn, stopBtn, hintBtn),
+      status,
+      hintBox,
+      solution,
+      output.el
+    ));
+  });
   return root;
 }
-
 async function renderQuiz(course, module) {
   const doc = await loadDoc(course.id, module.id, module.quiz || 'quiz.md');
   const root = page('Knowledge check · ' + module.title, 'Work through each question, submit your answers and review the explanations.');
