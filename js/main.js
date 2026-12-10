@@ -8,7 +8,7 @@ import { store, rankFor, prefs } from './store.js';
 import { nextThemeMode } from './lib/theme.js';
 import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } from './content.js';
 import { renderMarkdown } from './lib/markdown.js';
-import { createQuestion } from './ui/question.js';
+import { questionSpec, normalizeOutput, blankAnswers, correctAnswerText } from './lib/specs.js';
 import { searchCurriculum } from './search.js';
 import { allBadgeDefs, evaluateBadges } from './badges.js';
 import { buildWeeklyActivitySeries, summarizeWeeklyActivity, computeDailyGoalProgress } from './lib/study-stats.js';
@@ -235,36 +235,95 @@ async function renderLesson(course, module, lesson) {
 }
 async function renderQuiz(course, module) {
   const doc = await loadDoc(course.id, module.id, module.quiz || 'quiz.md');
-  const root = page('Knowledge check · ' + module.title, 'Work through each question and check your answer. Your score and XP are saved when you finish.');
+  const root = page('Knowledge check · ' + module.title, 'Work through each question, submit your answers and review the explanations.');
   root.append(link('/c/' + course.id + '/' + module.id, '← Back to module'));
   const quizKey = module.key + '#quiz';
   const previous = store.quiz(quizKey);
   if (previous) root.append(h('p.quiz-previous-score', 'Previous best: ' + previous.best + ' of ' + previous.total + (previous.passed ? ' · Passed' : ' · Keep practising')));
   const nodes = doc.nodes.filter(n => n.type === 'container' && n.name === 'question');
-  const results = new Map();
-  const scorePanel = h('section.quiz-result', { hidden:true, role:'status', 'aria-live':'polite' });
-  const questions = nodes.map((node, index) => createQuestion(node, {
-    key: quizKey,
-    mode: 'quiz',
-    index,
-    total: nodes.length,
-    onResult: (correct, detail) => {
-      results.set(detail.id, !!correct);
-      if (results.size !== nodes.length) return;
-      const score = [...results.values()].filter(Boolean).length;
-      const gained = store.recordQuiz(quizKey, score, nodes.length, 0.7);
-      const passed = score / nodes.length >= 0.7;
-      scorePanel.hidden = false;
-      scorePanel.replaceChildren(
-        h('strong', (passed ? 'Assessment passed' : 'Keep practising') + ' · ' + score + ' / ' + nodes.length),
-        h('p', (passed ? 'Well done. You have demonstrated a solid understanding of this module.' : 'You need at least 70% to pass. Review the explanations and revisit the lessons before trying again.') + (gained ? ' You earned ' + gained + ' XP.' : ''))
-      );
-      if (passed) scorePanel.classList.add('is-passed');
-      scorePanel.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  const items = [];
+
+  nodes.forEach((node, index) => {
+    const spec = questionSpec(node);
+    const box = h('section.content-panel.quiz-question', h('h2', 'Question ' + (index + 1)), prose(spec.prompt));
+    const item = { spec, box, controls:[], options:[] };
+    if (spec.type === 'choice' || spec.type === 'multi') {
+      const group = h('div.quiz-options');
+      spec.choices.forEach((choice, i) => {
+        const control = h('input', { type:spec.type === 'multi' ? 'checkbox' : 'radio', name:'quiz-'+index, value:String(i) });
+        const label = h('label.quiz-choice', control, h('span', choice.text));
+        group.append(label);
+        item.controls.push(control);
+        item.options.push({ control, label, choice });
+      });
+      box.append(group);
+    } else if (spec.type === 'predict') {
+      const control = h('textarea.quiz-text-answer', { rows:2, placeholder:'Enter the expected output…', 'aria-label':'Your answer' });
+      box.append(h('label.quiz-answer-label', 'Your answer', control));
+      item.controls.push(control);
+    } else if (spec.type === 'fill') {
+      const answers = blankAnswers(spec.answer);
+      for (let i=0;i<answers.length;i++) {
+        const control = h('input.quiz-text-answer', { type:'text', placeholder:'Fill in blank '+(i+1), 'aria-label':'Answer for blank '+(i+1) });
+        box.append(h('label.quiz-answer-label', 'Blank '+(i+1), control));
+        item.controls.push(control);
+      }
+    } else if (spec.type === 'order') {
+      const choices = [...spec.lines, ...spec.distractors];
+      for (let i=0;i<spec.lines.length;i++) {
+        const control = h('select.quiz-text-answer', { 'aria-label':'Line '+(i+1) });
+        control.append(h('option', { value:'' }, 'Choose a line…'));
+        choices.forEach((line,j) => control.append(h('option', { value:String(j) }, line)));
+        box.append(h('label.quiz-answer-label', 'Position '+(i+1), control));
+        item.controls.push(control);
+      }
+      item.orderChoices = choices;
+    } else {
+      box.append(h('p.search-hint', 'This question format is not supported in this quiz yet.'));
     }
-  }));
-  if (!questions.length) root.append(h('p.search-hint', 'No questions were found in this assessment.'));
-  else root.append(...questions, scorePanel);
+    items.push(item);
+    root.append(box);
+  });
+
+  const result = h('section.quiz-result', { hidden:true, role:'status', 'aria-live':'polite' });
+  const submit = h('button.btn.btn-primary', { type:'button', onclick: () => {
+    let correct = 0;
+    items.forEach(({spec,box,controls,options,orderChoices}) => {
+      let ok = false;
+      if (spec.type === 'choice') {
+        ok = options.some(o=>o.control.checked && o.choice.correct) && options.filter(o=>o.control.checked).length===1;
+      } else if (spec.type === 'multi') {
+        ok = options.length>0 && options.every(o=>o.control.checked===o.choice.correct);
+      } else if (spec.type === 'predict') {
+        ok = normalizeOutput(controls[0]?.value) === normalizeOutput(spec.answer);
+      } else if (spec.type === 'fill') {
+        const accepted = blankAnswers(spec.answer);
+        ok = controls.length===accepted.length && controls.every((c,i)=>accepted[i]?.some(a=>a.toLowerCase()===c.value.trim().toLowerCase()));
+      } else if (spec.type === 'order') {
+        ok = controls.length===spec.lines.length && controls.every((c,i)=>orderChoices[Number(c.value)]===spec.lines[i]);
+      }
+      if (ok) correct++;
+      options.forEach(o=>{
+        o.control.disabled=true;
+        o.label.classList.toggle('is-correct',o.choice.correct);
+        o.label.classList.toggle('is-wrong',o.control.checked&&!o.choice.correct);
+      });
+      controls.forEach(c=>{c.disabled=true;});
+      box.append(h('p.quiz-feedback', (ok?'Correct. ':'Not quite. Correct answer: '+correctAnswerText(spec)+'. ') + (spec.explain||'')));
+    });
+    const gained = store.recordQuiz(quizKey,correct,items.length,0.7);
+    const passed = items.length>0 && correct/items.length>=0.7;
+    result.hidden=false;
+    result.classList.toggle('is-passed',passed);
+    result.replaceChildren(
+      h('strong',(passed?'Assessment passed':'Keep practising')+' · '+correct+' / '+items.length),
+      h('p',(passed?'Well done. You have demonstrated a solid understanding of this module.':'You need at least 70% to pass. Review the explanations and revisit the lessons before trying again.')+(gained?' You earned '+gained+' XP.':''))
+    );
+    submit.disabled=true;
+    submit.textContent='Quiz submitted';
+  } }, 'Submit answers');
+  if (!items.length) root.append(h('p.search-hint','No questions were found in this assessment.'));
+  else root.append(h('div.btn-row',submit),result);
   return root;
 }
 async function renderRoute() {
