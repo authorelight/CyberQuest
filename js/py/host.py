@@ -12,6 +12,8 @@ Modes
 """
 import ast
 import builtins
+import hashlib
+import hmac
 import importlib
 import inspect
 import io
@@ -25,6 +27,44 @@ import tempfile
 import time
 import traceback
 import types
+
+
+# Pyodide builds used by this project may not include OpenSSL's native PBKDF2 binding.
+# Keep the lesson runnable with a standards-compatible, pure-Python fallback. This is a
+# teaching-sandbox compatibility layer only; production password storage should use a
+# maintained native implementation or a vetted password-hashing library.
+if not hasattr(hashlib, "pbkdf2_hmac"):
+    def _sandbox_pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None):
+        if not isinstance(password, (bytes, bytearray, memoryview)):
+            raise TypeError("password must be bytes-like")
+        if not isinstance(salt, (bytes, bytearray, memoryview)):
+            raise TypeError("salt must be bytes-like")
+        if not isinstance(iterations, int) or iterations < 1:
+            raise ValueError("iterations must be a positive integer")
+        digest = getattr(hashlib, str(hash_name).lower(), None)
+        if digest is None or not callable(digest):
+            raise ValueError("unsupported hash type")
+        hlen = digest().digest_size
+        length = hlen if dklen is None else int(dklen)
+        if length < 1:
+            raise ValueError("dklen must be positive")
+        blocks = (length + hlen - 1) // hlen
+        if blocks > 0xffffffff:
+            raise ValueError("derived key is too long")
+        password = bytes(password)
+        salt = bytes(salt)
+        derived = bytearray()
+        for block in range(1, blocks + 1):
+            u = hmac.new(password, salt + block.to_bytes(4, "big"), str(hash_name)).digest()
+            folded = bytearray(u)
+            for _ in range(iterations - 1):
+                u = hmac.new(password, u, str(hash_name)).digest()
+                for index, value in enumerate(u):
+                    folded[index] ^= value
+            derived.extend(folded)
+        return bytes(derived[:length])
+
+    hashlib.pbkdf2_hmac = _sandbox_pbkdf2_hmac
 
 from pyodide.ffi import can_run_sync, run_sync
 
