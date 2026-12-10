@@ -263,18 +263,21 @@ async function renderGameBriefing(course, module) {
   game.levels.forEach((level, index) => {
     const levelKey = module.key + '#' + level.id;
     const saved = store.game(module.key).levels?.[level.id];
+    let triggerRun = null;
     const editor = createEditor({
       value: level.starter || '',
       minLines: 4,
       maxLines: 24,
       ariaLabel: 'Python editor for ' + level.title,
-      onFocus: () => runner.warm()
+      onFocus: () => runner.warm(),
+      onRun: () => triggerRun?.click()
     });
     const stage = createStage(game.engine);
     stage.preview(level);
     const output = createConsole({ title: 'Run output', placeholder: 'Run your Python solution to see the result.' });
     const status = h('p.game-run-status', { role:'status', 'aria-live':'polite' }, saved ? 'Best result: ' + saved.stars + ' star(s).' : 'Not attempted yet.');
     const runBtn = h('button.btn.btn-primary', { type:'button' }, '▶ Run challenge');
+    triggerRun = runBtn;
     const stopBtn = h('button.btn.btn-secondary', { type:'button', hidden:true, onclick:() => runner.stop() }, 'Stop');
     const hintBox = h('div.game-hints');
     let hintsShown = 0;
