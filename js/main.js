@@ -506,6 +506,7 @@ async function renderQuiz(course, module) {
       h('strong',(passed?'Assessment passed':'Keep practising')+' · '+correct+' / '+items.length),
       h('p',(passed?'Well done. You have demonstrated a solid understanding of this module.':'You need at least 70% to pass. Review the explanations and revisit the lessons before trying again.')+(gained?' You earned '+gained+' XP.':''))
     );
+    if (!passed) result.append(h('button.btn.btn-secondary.quiz-retry', { type:'button', onclick:() => renderRoute() }, 'Try again'));
     submit.disabled=true;
     submit.textContent='Quiz submitted';
   } }, 'Submit answers');
