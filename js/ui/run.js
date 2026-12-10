@@ -3,7 +3,7 @@ import { stdinLines } from '../lib/doc.js';
 import { runner } from '../py/runner.js';
 import { consoleHandlers } from './console.js';
 
-export const INPUT_RE = /\\binput\\s*\\(/;
+export const INPUT_RE = /\binput\s*\(/;
 
 export function requestFor({
   code = '',
