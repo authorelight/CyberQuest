@@ -15,7 +15,7 @@ const base = new URL('../../vendor/pyodide/', import.meta.url).href;
 // Big files are fetched here (not by Pyodide) so we can report real download progress,
 // then handed to Pyodide through a tiny fetch shim, so nothing downloads twice.
 const ASSETS = [
-  { file: 'pyodide.asm.wasm', source: 'https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.asm.wasm', type: 'application/wasm', size: 9650000 },
+  { file: 'pyodide.asm.wasm', fallback: 'https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.asm.wasm', type: 'application/wasm', size: 9650000 },
   { file: 'python_stdlib.zip', type: 'application/zip', size: 2600000 },
   { file: 'pyodide-lock.json', type: 'application/json', size: 120000 },
 ];
@@ -27,7 +27,8 @@ async function prefetch() {
   const store = new Map();
   for (const a of ASSETS) {
     const url = base + a.file;
-    const res = await fetch(a.source || url);
+    let res = await fetch(url);
+    if (!res.ok && a.fallback) res = await fetch(a.fallback);
     if (!res.ok) throw new Error(`Could not download ${a.file} (HTTP ${res.status})`);
     const parts = [];
     if (res.body && res.body.getReader) {
