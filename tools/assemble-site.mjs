@@ -18,6 +18,7 @@ for (const entry of SHIPPED) {
 if (!fs.existsSync(path.join(output, 'index.html'))) throw new Error('The assembled site is missing index.html.');
 if (!fs.existsSync(path.join(output, 'fonts', 'plex-sans-400.woff2'))) throw new Error('The assembled site is missing its self-hosted font files.');
 if (!fs.existsSync(path.join(output, 'vendor', 'pyodide', 'pyodide.mjs'))) throw new Error('The assembled site is missing the Pyodide runtime.');
+if (!fs.existsSync(path.join(output, 'vendor', 'pyodide', 'pyodide.asm.wasm'))) throw new Error('The assembled site is missing the Pyodide WebAssembly binary.');
 
 const manifest = buildManifest(output);
 fs.writeFileSync(path.join(output, MANIFEST_NAME), JSON.stringify(manifest) + '\n');
