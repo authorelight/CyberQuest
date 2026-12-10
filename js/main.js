@@ -56,16 +56,40 @@ async function getCourse(id) {
   return loadCourse(courseId);
 }
 function renderHome(course) {
-  const root = page('Your CyberQuest dashboard', 'Build practical cybersecurity knowledge through guided lessons, safe exercises and scenario-based challenges.');
-  const total = course.modules.reduce((n, m) => n + m.lessons.length, 0);
-  const done = Object.keys(store.state.lessons || {}).filter(k => k.startsWith(course.id + '/')).length;
-  root.append(h('div.stats-grid',
-    h('div.stat-card', h('strong', total), h('span', 'Lessons')),
-    h('div.stat-card', h('strong', done), h('span', 'Completed')),
-    h('div.stat-card', h('strong', store.state.xp || 0), h('span', 'Experience points')),
-    h('div.stat-card', h('strong', rankFor(store.state.xp || 0).name), h('span', 'Current rank'))
-  ));
-  root.append(h('div.section-heading', h('h2', 'Learning pathway'), h('p', course.summary || 'Choose a module to begin.')));
+  const state = store.state;
+  const root = page(state.name ? 'Welcome back, ' + state.name : 'Your CyberQuest dashboard',
+    'Build practical cybersecurity knowledge through guided lessons, safe exercises and scenario-based challenges.');
+  const lessons = flattenLessons(course);
+  const total = lessons.length;
+  const done = lessons.filter(x => !!state.lessons?.[x.lesson.key]).length;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const next = lessons.find(x => !state.lessons?.[x.lesson.key]) || lessons[0];
+  const rank = rankFor(state.xp || 0);
+  const hero = h('section.dashboard-hero',
+    h('div.dashboard-hero-copy',
+      h('p.dashboard-kicker', 'YOUR LEARNING JOURNEY'),
+      h('h2', 'Think like a defender.\nLearn to protect what matters.'),
+      h('p', 'Develop practical security skills one lesson, investigation and challenge at a time.'),
+      next ? link('/c/' + course.id + '/' + next.module.id + '/' + next.lesson.id, done ? 'Continue learning →' : 'Start your first lesson →', 'btn btn-primary') : link('/c/' + course.id, 'Explore the course →', 'btn btn-primary'),
+      h('span.dashboard-rank', 'Current rank · ' + rank.name + ' · Level ' + rank.level)
+    ),
+    h('div.dashboard-orbit', h('div.orbit-ring'), h('div.orbit-core', 'CQ'), h('span.orbit-tag orbit-tag-one', 'IDENTIFY'), h('span.orbit-tag orbit-tag-two', 'ANALYSE'), h('span.orbit-tag orbit-tag-three', 'DEFEND'))
+  );
+  root.append(hero);
+  const stats = h('div.stats-grid',
+    h('div.stat-card', h('strong', done + ' / ' + total), h('span', 'Lessons completed')),
+    h('div.stat-card', h('strong', state.xp || 0), h('span', 'Experience points')),
+    h('div.stat-card', h('strong', rank.name), h('span', 'Current rank')),
+    h('div.stat-card', h('strong', state.streak?.count || 0), h('span', 'Learning streak · days'))
+  );
+  root.append(stats);
+  const progress = h('section.dashboard-progress',
+    h('div.dashboard-progress-head', h('div', h('p.dashboard-kicker', 'COURSE PROGRESS'), h('h2', 'Your progress so far')), h('strong', pct + '%')),
+    h('div.dashboard-progress-track', h('span', { style: 'width:' + pct + '%' })),
+    h('p.dashboard-progress-note', done + ' of ' + total + ' lessons completed across your learning pathway.')
+  );
+  root.append(progress);
+  root.append(h('div.section-heading', h('h2', 'Your learning pathway'), h('p', course.summary || 'Choose a module to begin.')));
   root.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
   return root;
 }
