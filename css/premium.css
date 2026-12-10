@@ -361,7 +361,7 @@ body { background:var(--bg); background-image:radial-gradient(ellipse at 78% 0%,
 .lesson-toc ol { display:grid; gap:.4rem; margin:0; padding-left:1.3rem; color:var(--ink-2); }
 .lesson-toc a { color:var(--info); text-decoration:none; }
 .lesson-toc a:hover { text-decoration:underline; }
-.lesson-toc-ht3 { margin-left:.8rem; font-size:.9rem; }
+.lesson-toc-h3 { margin-left:.8rem; font-size:.9rem; }
 .lesson-actions { justify-content:space-between; margin-top:2rem; padding-top:1.2rem; border-top:1px solid var(--rule); }
 @media(max-width:560px) {
   .lesson-meta-strip { gap:.45rem .75rem; font-size:.74rem; }

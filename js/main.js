@@ -237,7 +237,7 @@ async function renderLesson(course, module, lesson) {
     h('span.lesson-meta-status', lessonDone ? '✓ Completed' : 'In progress')
   ));
   root.append(h('div.lesson-overall-progress',
-    h('span', { style:'width:' + (lessons.length ? Math.round((at + (lessonDone ? 1 : 0)) / lessons.length * 100) : 0) + '%' })
+    h('span', { style:'width:' + (lessons.length ? Math.round((at + 1) / lessons.length * 100) : 0) + '%' })
   ));
 
   // Read-aloud uses the browser's built-in speech engine; no audio service or account is required.
@@ -259,7 +259,7 @@ async function renderLesson(course, module, lesson) {
   const speedRead = reader.querySelector('.read-speed');
   const readStatus = reader.querySelector('.read-status');
   let utterance = null;
-  const readText = () => [...root.querySelectorAll('.prose')].map(el => el.innerText || el.textContent).join('\n\n').trim();
+  const readText = () => [...content.querySelectorAll('.prose')].map(el => el.innerText || el.textContent).join('\n\n').trim();
   const stopReading = () => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     utterance = null;
@@ -698,6 +698,20 @@ async function renderRoute() {
   } catch (err) { showError(err); }
   finally { mainEl.removeAttribute('aria-busy'); }
 }
+
+function updateActiveNav() {
+  const { parts } = routeInfo();
+  let target = '/';
+  if (parts[0] === 'c') target = '/c/cybersecurity';
+  else if (['progress','certificate','help'].includes(parts[0])) target = '/' + parts[0];
+  document.querySelectorAll('.site-nav .nav-link').forEach(item => {
+    const active = item.getAttribute('href') === '#' + target;
+    item.classList.toggle('is-active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
+}
+
 function shell() {
   const header = h('header.site-head',
     h('a.brand', { href:'#/' }, h('span.brand-name', SITE.short)),
@@ -722,9 +736,10 @@ function shell() {
   );
   const footer = h('footer.site-foot', h('p', SITE.name + ' · Learn safely. Practise responsibly. Progress is saved on this device.'));
   app.replaceChildren(header, mainEl, footer);
+  updateActiveNav();
 }
 shell();
-window.addEventListener('hashchange', renderRoute);
+window.addEventListener('hashchange', () => { renderRoute(); updateActiveNav(); });
 store.subscribe(() => {
   const chip = document.querySelector('.xp-chip');
   if (chip) chip.textContent = (store.state.xp || 0) + ' XP';
