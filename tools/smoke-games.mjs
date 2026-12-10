@@ -87,11 +87,11 @@ try {
       // The starter must fail. This catches accidental pre-solved challenges and engine errors.
       await editor.fill(levelSpec.starter || '');
       await run.click();
-      await page.waitForFunction(el => /Not cleared yet|Challenge cleared|could not run/i.test(el.textContent), await status.elementHandle(), { timeout:pythonWarm ? 40000 : 150000 });
+      await page.waitForFunction(el => !/Not attempted yet|Preparing the Python environment|Running your solution against the challenge tests/.test(el.textContent), await status.elementHandle(), { timeout:pythonWarm ? 40000 : 150000 });
       pythonWarm = true;
       const starterStatus = (await status.innerText()).replace(/\s+/g, ' ');
       if (/Challenge cleared/.test(starterStatus)) throw new Error(`${M.moduleId}/${levelSpec.id}: starter code unexpectedly passed`);
-      if (/could not run/i.test(starterStatus) || /Challenge engine/.test(await judge.innerText())) {
+      if (/engine|failed to start|could not download/i.test(starterStatus) || /Challenge engine/.test(await judge.innerText())) {
         throw new Error(`${M.moduleId}/${levelSpec.id}: challenge engine failed: ${starterStatus.slice(0,200)}`);
       }
       startersRejected++;
@@ -99,7 +99,7 @@ try {
       // The reference solution must pass every visible and hidden case and earn three stars.
       await editor.fill(levelSpec.solution);
       await run.click();
-      await page.waitForFunction(el => /Challenge cleared/.test(el.textContent), await status.elementHandle(), { timeout:40000 }).catch(async () => {
+      await page.waitForFunction(el => !/Preparing the Python environment|Running your solution against the challenge tests/.test(el.textContent), await status.elementHandle(), { timeout:40000 }).catch(async () => {
         const msg = (await status.innerText().catch(() => 'No status')) + ' ' + (await judge.innerText().catch(() => ''));
         throw new Error(`${M.moduleId}/${levelSpec.id}: reference solution failed: ${msg.replace(/\s+/g,' ').slice(0,260)}`);
       });
