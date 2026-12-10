@@ -488,3 +488,45 @@
   font-size: 0.88rem;
   outline: none;
 }
+
+/* Lab terminal: suggested commands, Run button, coloured output */
+.shell-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.9rem;
+  border-top: 1px solid var(--code-rule);
+  background: var(--code-bar);
+}
+.shell-suggest-label { font-size: 0.78rem; font-weight: 600; color: var(--code-dim); margin-right: 0.15rem; }
+.shellblock .shell-chip {
+  min-height: 1.9rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--code-rule);
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: #dbe8ff;
+  font: 400 0.8rem/1.3 var(--font-mono);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.shellblock .shell-chip:hover { background: var(--code-rule); color: #fff; }
+.shellblock .shell-chip.is-done { color: var(--code-dim); border-style: dashed; }
+.shellblock .shell-run { background: #3dd598; color: #062016; flex: none; }
+.shellblock .shell-run:hover:not(:disabled) { background: #6ee7b7; }
+.shell-form:focus-within { box-shadow: inset 0 0 0 2px #3dd598; }
+.shell-out .sh-prompt { color: #3dd598; }
+.shell-out .sh-cmd { color: #fff; font-weight: 600; }
+.shell-out .sh-err { color: #ff9aa8; }
+.shell-out .sh-note { color: #9db0d0; font-style: italic; }
+.rb-bar .btn-ghost { color: var(--code-dim); }
+.rb-bar .btn-ghost:hover:not(:disabled) { background: var(--code-rule); color: #fff; }
+.stdin .muted { color: var(--code-dim); }
+@media (max-width: 560px) {
+  .shell-form { flex-wrap: wrap; }
+  .shell-prompt { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .shell-out { font-size: 0.8rem; max-height: 22rem; }
+  .rb-bar { flex-wrap: wrap; }
+}

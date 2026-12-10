@@ -1,6 +1,7 @@
 {
   "title": "Cybersecurity & Ethical Hacking",
   "subtitle": "Fifteen modules that take you from security fundamentals to incident response. Every module combines Red/Blue Team insights, simulated shell drills, live Python exercises, and a Cyber Lab challenge.",
+  "conceptGate": false,
   "lines": [
     {
       "id": "foundations",
