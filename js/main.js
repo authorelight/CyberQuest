@@ -8,6 +8,7 @@ import { store, rankFor } from './store.js';
 import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } from './content.js';
 import { renderMarkdown } from './lib/markdown.js';
 import { getSection } from './lib/doc.js';
+import { createQuestion } from './ui/question.js';
 import { searchCurriculum } from './search.js';
 import { allBadgeDefs, evaluateBadges } from './badges.js';
 import { buildWeeklyActivitySeries, summarizeWeeklyActivity, computeDailyGoalProgress } from './lib/study-stats.js';
@@ -234,63 +235,36 @@ async function renderLesson(course, module, lesson) {
 }
 async function renderQuiz(course, module) {
   const doc = await loadDoc(course.id, module.id, module.quiz || 'quiz.md');
-  const root = page('Knowledge check · ' + module.title, 'Answer the questions, then submit to see your score and review the explanations.');
+  const root = page('Knowledge check · ' + module.title, 'Work through each question and check your answer. Your score and XP are saved when you finish.');
   root.append(link('/c/' + course.id + '/' + module.id, '← Back to module'));
-  const questions = [];
-  for (const node of doc.nodes) {
-    if (node.type === 'md') root.append(prose(node.text));
-    else if (node.type === 'container' && node.name === 'question') {
-      const choices = (node.sections || []).filter(s => s.name === 'choice');
-      if (!choices.length) continue;
-      const answer = choices.find(s => /correct/i.test(s.arg));
-      const name = 'quiz-' + (node.args?.[0] || questions.length);
-      const box = h('section.content-panel.quiz-question',
-        h('h2', node.args?.[1] || 'Question ' + (questions.length + 1)),
-        prose(node.main)
-      );
-      const options = choices.map((choice, i) => {
-        const input = h('input', { type:'radio', name, value:String(i) });
-        const label = h('label.quiz-choice', input, h('span', choice.text));
-        box.append(label);
-        return { input, label, choice };
-      });
-      questions.push({ node, box, options, answer });
-      root.append(box);
-    }
-  }
-  if (!questions.length) {
-    root.append(h('p.search-hint', 'No multiple-choice questions were found in this assessment.'));
-    return root;
-  }
   const quizKey = module.key + '#quiz';
   const previous = store.quiz(quizKey);
   if (previous) root.append(h('p.quiz-previous-score', 'Previous best: ' + previous.best + ' of ' + previous.total + (previous.passed ? ' · Passed' : ' · Keep practising')));
-  const result = h('section.quiz-result', { hidden:true, role:'status', 'aria-live':'polite' });
-  const submit = h('button.btn.btn-primary', { type:'button', onclick: () => {
-    const answered = questions.filter(q => q.options.some(o => o.input.checked)).length;
-    if (!answered) { result.hidden = false; result.textContent = 'Choose an answer before submitting your quiz.'; return; }
-    const correct = questions.filter(q => q.answer && q.options.some(o => o.input.checked && o.choice === q.answer)).length;
-    const gained = store.recordQuiz(quizKey, correct, questions.length, 0.7);
-    const passed = correct / questions.length >= 0.7;
-    questions.forEach(q => {
-      q.options.forEach(o => {
-        o.input.disabled = true;
-        o.label.classList.toggle('is-correct', o.choice === q.answer);
-        o.label.classList.toggle('is-wrong', o.input.checked && o.choice !== q.answer);
-      });
-      q.box.append(h('p.quiz-feedback', q.answer
-        ? (q.options.some(o => o.input.checked && o.choice === q.answer) ? 'Correct. ' : 'Review this one. ') + (getSection(q.node, 'explain') || '')
-        : 'No correct answer was marked for this question. Review the lesson content.'));
-    });
-    result.hidden = false;
-    result.replaceChildren(
-      h('strong', (passed ? 'Assessment passed' : 'Keep practising') + ' · ' + correct + ' / ' + questions.length),
-      h('p', (passed ? 'Good work. You have demonstrated a solid understanding of this module.' : 'You need at least 70% to pass. Review the explanations and revisit the lesson, then try again.') + (gained ? ' You earned ' + gained + ' XP.' : ''))
-    );
-    submit.disabled = true;
-    submit.textContent = 'Quiz submitted';
-  } }, 'Submit answers');
-  root.append(h('div.btn-row', submit), result);
+  const nodes = doc.nodes.filter(n => n.type === 'container' && n.name === 'question');
+  const results = new Map();
+  const scorePanel = h('section.quiz-result', { hidden:true, role:'status', 'aria-live':'polite' });
+  const questions = nodes.map((node, index) => createQuestion(node, {
+    key: quizKey,
+    mode: 'quiz',
+    index,
+    total: nodes.length,
+    onResult: (correct, detail) => {
+      results.set(detail.id, !!correct);
+      if (results.size !== nodes.length) return;
+      const score = [...results.values()].filter(Boolean).length;
+      const gained = store.recordQuiz(quizKey, score, nodes.length, 0.7);
+      const passed = score / nodes.length >= 0.7;
+      scorePanel.hidden = false;
+      scorePanel.replaceChildren(
+        h('strong', (passed ? 'Assessment passed' : 'Keep practising') + ' · ' + score + ' / ' + nodes.length),
+        h('p', (passed ? 'Well done. You have demonstrated a solid understanding of this module.' : 'You need at least 70% to pass. Review the explanations and revisit the lessons before trying again.') + (gained ? ' You earned ' + gained + ' XP.' : ''))
+      );
+      if (passed) scorePanel.classList.add('is-passed');
+      scorePanel.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    }
+  }));
+  if (!questions.length) root.append(h('p.search-hint', 'No questions were found in this assessment.'));
+  else root.append(...questions, scorePanel);
   return root;
 }
 async function renderRoute() {
