@@ -9,7 +9,6 @@
 import { h, debounce } from '../lib/util.js';
 import { icon } from '../lib/icons.js';
 import { renderMarkdown } from '../lib/markdown.js';
-import { stdinLines } from '../lib/doc.js';
 import { exerciseSpec } from '../lib/specs.js';
 import { XP } from '../config.js';
 import { createEditor } from './editor.js';
@@ -17,7 +16,6 @@ import { createConsole } from './console.js';
 import { runInto, requestFor, INPUT_RE } from './run.js';
 import { runner } from '../py/runner.js';
 import { store } from '../store.js';
-import { toast } from './toast.js';
 import { confirmAction } from './confirm-modal.js';
 
 export { exerciseSpec };
