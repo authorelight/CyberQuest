@@ -30,12 +30,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Python validation dependencies
+        run: npm ci --prefix tools
+      - name: Copy self-hosted IBM Plex fonts
+        run: node tools/copy-fonts.mjs
       - name: Check JavaScript syntax
         run: npm run lint
       - name: Validate course structure and JavaScript tests
         run: npm run build
-      - name: Install Python validation dependencies
-        run: npm ci --prefix tools
       - name: Run full Python, exercise, quiz and Cyber Lab tests
         run: npm run validate --prefix tools -- --strict
       - name: Install Chromium for browser tests
