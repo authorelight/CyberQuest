@@ -20,7 +20,7 @@ test('fetchText returns live network text when status is 200', async (t) => {
     async () => new Response('---title: Live---\nHello from server', { status: 200, headers: { 'content-type': 'text/markdown' } }),
     t
   );
-  const text = await fetchText('content/python/meet-python/hello-world.md');
+  const text = await fetchText('content/cybersecurity/01-security-mindset/cia-and-threat-models.md');
   assert.match(text, /Live/);
 });
 
@@ -29,8 +29,8 @@ test('fetchText falls back to bundled content when server returns 404 for hello-
     async () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/html' } }),
     t
   );
-  const doc = await loadDoc('python', 'meet-python', 'hello-world.md');
-  assert.equal(doc.meta.title, 'Your first program');
+  const doc = await loadDoc('cybersecurity', '01-security-mindset', 'cia-and-threat-models.md');
+  assert.equal(doc.meta.title, 'CIA Triad & Threat Modeling');
   assert.ok(doc.nodes.length > 0);
 });
 
@@ -39,8 +39,8 @@ test('fetchText falls back to bundled content when server returns an HTML SPA sh
     async () => new Response('<!doctype html><html><body>SPA</body></html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }),
     t
   );
-  const text = await fetchText('content/python/meet-python/hello-world.md');
-  assert.match(text, /title: Your first program/);
+  const text = await fetchText('content/cybersecurity/01-security-mindset/cia-and-threat-models.md');
+  assert.match(text, /title: CIA Triad & Threat Modeling/);
 });
 
 test('fetchText falls back to bundled content when fetch rejects', async (t) => {
@@ -57,14 +57,14 @@ test('fetchText still throws 404 for genuinely nonexistent paths', async (t) => 
     t
   );
   await assert.rejects(
-    () => fetchText('content/python/meet-python/does-not-exist.md'),
+    () => fetchText('content/cybersecurity/01-security-mindset/does-not-exist.md'),
     /404 content\/python\/meet-python\/does-not-exist\.md/
   );
 });
 
 test('CONTENT_BUNDLE includes every referenced course, module, lesson, quiz, game, cheatsheet, and harness', () => {
   const courses = JSON.parse(CONTENT_BUNDLE['content/courses.json']);
-  assert.ok(Array.isArray(courses.courses) && courses.courses.includes('python'));
+  assert.ok(Array.isArray(courses.courses) && courses.courses.includes('cybersecurity'));
 
   for (const cid of courses.courses) {
     const course = JSON.parse(CONTENT_BUNDLE[`content/${cid}/course.json`]);
