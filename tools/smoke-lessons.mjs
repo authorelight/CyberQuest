@@ -181,6 +181,15 @@ try {
   await page.reload({ waitUntil:'domcontentloaded' });
   await page.evaluate(() => { location.hash = '#/certificate/cybersecurity'; });
   await page.locator('.certificate-card').waitFor({ state:'attached', timeout:15000 });
+  const certificateDom = await page.evaluate(() => ({
+    cards:document.querySelectorAll('.certificate-card').length,
+    actions:document.querySelectorAll('.certificate-actions').length,
+    namedInputs:document.querySelectorAll('.certificate-name-input').length,
+    inputs:[...document.querySelectorAll('input')].map(input => ({type:input.type,className:input.className,visible:!!(input.offsetWidth||input.offsetHeight)})),
+    pageText:(document.querySelector('main')?.innerText || document.body.innerText).slice(0,1400),
+  }));
+  console.log('CERTIFICATE DOM', JSON.stringify(certificateDom));
+  if (!certificateDom.namedInputs) throw new Error('Unlocked certificate is missing its name field: ' + JSON.stringify(certificateDom));
   await page.locator('.certificate-name-input').fill('Browser Test Learner');
   await page.locator('.certificate-actions .btn-secondary').click();
   if ((await page.locator('.certificate-awardee').innerText()).trim() !== 'Browser Test Learner') throw new Error('certificate name could not be saved');
