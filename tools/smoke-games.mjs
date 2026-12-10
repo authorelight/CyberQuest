@@ -89,7 +89,7 @@ try {
       await run.click();
       await page.waitForFunction(el => /Not cleared yet|Challenge cleared|could not run/i.test(el.textContent), await status.elementHandle(), { timeout:pythonWarm ? 40000 : 150000 });
       pythonWarm = true;
-      const starterStatus = (await status.innerText()).replace(/\\s+/g, ' ');
+      const starterStatus = (await status.innerText()).replace(/\s+/g, ' ');
       if (/Challenge cleared/.test(starterStatus)) throw new Error(`${M.moduleId}/${levelSpec.id}: starter code unexpectedly passed`);
       if (/could not run/i.test(starterStatus) || /Challenge engine/.test(await judge.innerText())) {
         throw new Error(`${M.moduleId}/${levelSpec.id}: challenge engine failed: ${starterStatus.slice(0,200)}`);
@@ -101,12 +101,12 @@ try {
       await run.click();
       await page.waitForFunction(el => /Challenge cleared/.test(el.textContent), await status.elementHandle(), { timeout:40000 }).catch(async () => {
         const msg = (await status.innerText().catch(() => 'No status')) + ' ' + (await judge.innerText().catch(() => ''));
-        throw new Error(`${M.moduleId}/${levelSpec.id}: reference solution failed: ${msg.replace(/\\s+/g,' ').slice(0,260)}`);
+        throw new Error(`${M.moduleId}/${levelSpec.id}: reference solution failed: ${msg.replace(/\s+/g,' ').slice(0,260)}`);
       });
-      const solvedStatus = (await status.innerText()).replace(/\\s+/g, ' ');
-      if (!/3 star\\(s\\)/.test(solvedStatus)) throw new Error(`${M.moduleId}/${levelSpec.id}: expected 3 stars, got "${solvedStatus}"`);
+      const solvedStatus = (await status.innerText()).replace(/\s+/g, ' ');
+      if (!/3 star\(s\)/.test(solvedStatus)) throw new Error(`${M.moduleId}/${levelSpec.id}: expected 3 stars, got "${solvedStatus}"`);
       const summary = (await judge.locator('.judge-summary').innerText()).trim();
-      if (!/^All \\d+ tests passed\\.$/.test(summary)) throw new Error(`${M.moduleId}/${levelSpec.id}: judge summary was "${summary}"`);
+      if (!/^All \d+ tests passed\.$/.test(summary)) throw new Error(`${M.moduleId}/${levelSpec.id}: judge summary was "${summary}"`);
       levelsRun++;
 
       if (MOBILE) {
@@ -116,15 +116,15 @@ try {
     }
 
     if (await page.locator('.game-completion[hidden]').count()) throw new Error(`${M.moduleId}: completion panel remained hidden after all levels were cleared`);
-    const progress = (await page.locator('.game-progress-strip').innerText()).replace(/\\s+/g,' ');
+    const progress = (await page.locator('.game-progress-strip').innerText()).replace(/\s+/g,' ');
     if (!progress.includes(`${M.game.levels.length} of ${M.game.levels.length} levels cleared`)) throw new Error(`${M.moduleId}: incorrect progress text "${progress}"`);
     const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('cq:v1') || '{}'));
     if (!(persisted.games || {})[`${M.courseId}/${M.moduleId}`]?.done) throw new Error(`${M.moduleId}: completed game progress was not persisted`);
     modulesCompleted++;
     console.log(`PASS ${M.moduleId}: ${M.game.levels.length} levels`);
   }
-  if (errors.length) throw new Error(errors.slice(0,12).join('\\n'));
-  console.log(`\\nCyber Lab browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${modulesCompleted} modules, ${levelsRun} levels cleared, ${startersRejected} starters rejected.`);
+  if (errors.length) throw new Error(errors.slice(0,12).join('\n'));
+  console.log(`\nCyber Lab browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${modulesCompleted} modules, ${levelsRun} levels cleared, ${startersRejected} starters rejected.`);
 } finally {
   await context.close().catch(() => {});
   await browser.close().catch(() => {});
