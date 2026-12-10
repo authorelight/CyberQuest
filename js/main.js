@@ -149,13 +149,34 @@ function renderCourse(course) {
 function renderModule(course, module) {
   const root = page(module.title, module.summary || '');
   root.append(link('/c/' + course.id, '← Course map'));
+  const lessonCount = module.lessons?.length || 0;
+  const completedCount = (module.lessons || []).filter(l => !!store.state.lessons?.[l.key]).length;
+  const progressPct = lessonCount ? Math.round(completedCount / lessonCount * 100) : 0;
+  const nextLesson = (module.lessons || []).find(l => !store.state.lessons?.[l.key]);
+  const progressPanel = h('section.module-progress-panel',
+    h('div.module-progress-heading',
+      h('div', h('p.dashboard-kicker', 'MODULE PROGRESS'), h('h2', completedCount === lessonCount && lessonCount ? 'Module completed' : 'Your progress')),
+      h('strong.module-progress-count', completedCount + ' / ' + lessonCount)
+    ),
+    h('div.module-progress-track', { role:'progressbar', 'aria-label':'Module lesson progress', 'aria-valuemin':'0', 'aria-valuemax':String(lessonCount), 'aria-valuenow':String(completedCount) },
+      h('span', { style:'width:' + progressPct + '%' })
+    ),
+    h('div.module-progress-footer',
+      h('span', progressPct + '% complete'),
+      h('span', Math.max(0, lessonCount - completedCount) + ' lesson' + (lessonCount - completedCount === 1 ? '' : 's') + ' remaining')
+    ),
+    nextLesson
+      ? link('/c/' + course.id + '/' + module.id + '/' + nextLesson.id, completedCount ? 'Continue this module →' : 'Begin this module →', 'btn btn-primary module-next-action')
+      : (lessonCount ? h('p.module-finished-note', '✓ All lessons in this module are complete. You can revisit any lesson or test your knowledge below.') : null)
+  );
+  root.append(progressPanel);
   if (module.outcomes?.length) {
     root.append(h('section.content-panel', h('h2', 'What you will learn'), h('ul', ...module.outcomes.map(x => h('li', x)))));
   }
-  root.append(h('div.section-heading', h('h2', 'Lessons')));
-  root.append(h('div.lesson-list', ...module.lessons.map((l, i) => {
-    const done = !!store.state.lessons[l.key];
-    return h('a.lesson-row', { href: '#/c/' + course.id + '/' + module.id + '/' + l.id },
+  root.append(h('div.section-heading', h('h2', 'Lessons'), h('p', completedCount + ' of ' + lessonCount + ' completed. Select any lesson to review or continue.')));
+  root.append(h('div.lesson-list', ...(module.lessons || []).map((l, i) => {
+    const done = !!store.state.lessons?.[l.key];
+    return h('a.lesson-row', { href: '#/c/' + course.id + '/' + module.id + '/' + l.id, 'aria-label': l.title + (done ? ', completed' : ', not completed') },
       h('span.lesson-number', String(i + 1).padStart(2, '0')),
       h('span.lesson-copy', h('strong', l.title), h('small', l.summary || (l.minutes ? l.minutes + ' minutes' : 'Guided lesson'))),
       h('span.lesson-status', done ? '✓ Completed' : 'Start →')
