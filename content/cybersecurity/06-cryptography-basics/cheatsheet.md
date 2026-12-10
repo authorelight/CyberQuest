@@ -6,7 +6,7 @@ title: Cryptography Basics: cheat sheet
 - Distinguish hashing (integrity) from encryption (confidentiality) and encoding (Base64)
 - Compute and verify SHA-256 digests and HMAC signatures in Python
 - Explain symmetric (AES) vs. asymmetric (RSA/ECC) cryptography and TLS handshakes
-- Recognize common crypto pitfalls like unsalted hashes, ECB mode, and timing leaks
+- Recognise common crypto pitfalls like unsalted hashes, ECB mode, and timing leaks
 
 ## Quick Lab Command
 
