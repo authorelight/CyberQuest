@@ -5,7 +5,7 @@ title: Python for Security Automation: cheat sheet
 
 - Parse raw authentication and web server logs into structured Python records
 - Use regular expressions to extract IP addresses, hashes, and domains safely
-- Process JSON security alerts and summarize top offenders
+- Process JSON security alerts and summarise top offenders
 - Write repeatable defensive audit scripts that run in the browser
 
 ## Quick Lab Command
