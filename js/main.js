@@ -75,14 +75,22 @@ function renderHome(course) {
   const done = lessons.filter(x => !!state.lessons?.[x.lesson.key]).length;
   const pct = total ? Math.round(done / total * 100) : 0;
   const next = lessons.find(x => !state.lessons?.[x.lesson.key]) || lessons[0];
+  const lastMatch = typeof state.last?.route === 'string'
+    ? state.last.route.match(/^#?\\/c\\/([^/]+)\\/([^/]+)\\/([^/?#]+)$/)
+    : null;
+  const lastLesson = lastMatch && lastMatch[1] === course.id
+    ? lessons.find(x => x.module.id === lastMatch[2] && x.lesson.id === lastMatch[3])
+    : null;
+  const resumeLesson = lastLesson || next;
   const rank = rankFor(state.xp || 0);
   const hero = h('section.dashboard-hero',
     h('div.dashboard-hero-copy',
-      h('p.dashboard-kicker', 'YOUR LEARNING JOURNEY'),
-      h('h2', 'Think like a defender.\nLearn to protect what matters.'),
-      h('p', 'Develop practical security skills one lesson, investigation and challenge at a time.'),
-      next ? link('/c/' + course.id + '/' + next.module.id + '/' + next.lesson.id, done ? 'Continue learning →' : 'Start your first lesson →', 'btn btn-primary') : link('/c/' + course.id, 'Explore the course →', 'btn btn-primary'),
-      h('span.dashboard-rank', 'Current rank · ' + rank.name + ' · Level ' + rank.level)
+      h('p.dashboard-kicker', lastLesson ? 'PICK UP WHERE YOU LEFT OFF' : 'YOUR LEARNING JOURNEY'),
+      h('h2', 'Think like a defender.\\nLearn to protect what matters.'),
+      h('p', lastLesson ? 'Your last lesson is ready when you are. Continue building practical security skills one investigation at a time.' : 'Develop practical security skills one lesson, investigation and challenge at a time.'),
+      resumeLesson ? link('/c/' + course.id + '/' + resumeLesson.module.id + '/' + resumeLesson.lesson.id, lastLesson ? 'Resume learning →' : (done ? 'Continue learning →' : 'Start your first lesson →'), 'btn btn-primary') : link('/c/' + course.id, 'Explore the course →', 'btn btn-primary'),
+      h('span.dashboard-rank', 'Current rank · ' + rank.name + ' · Level ' + rank.level),
+      lastLesson ? h('span.dashboard-resume-note', 'Last opened · ' + lastLesson.lesson.title) : null
     ),
     h('div.dashboard-orbit', h('div.orbit-ring'), h('div.orbit-core', 'CQ'), h('span.orbit-tag.orbit-tag-one', 'IDENTIFY'), h('span.orbit-tag.orbit-tag-two', 'ANALYSE'), h('span.orbit-tag.orbit-tag-three', 'DEFEND'))
   );
@@ -595,7 +603,13 @@ async function renderRoute() {
       node.append(link('/', 'Return to dashboard', 'btn btn-primary'));
     }
     mainEl.replaceChildren(node);
-    setTitle(node.querySelector('h1')?.textContent || 'Dashboard');
+    const pageTitle = node.querySelector('h1')?.textContent || 'Dashboard';
+    setTitle(pageTitle);
+    // Remember the last successfully opened lesson so the dashboard can offer a true resume action.
+    if ((parts[0] === 'c' || parts[0] === 'content') && parts.length === 4 &&
+        !['quiz', 'game', 'cheatsheet'].includes(parts[3])) {
+      store.setLast(window.location.hash, pageTitle);
+    }
   } catch (err) { showError(err); }
   finally { mainEl.removeAttribute('aria-busy'); }
 }
