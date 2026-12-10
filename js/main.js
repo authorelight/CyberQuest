@@ -7,7 +7,6 @@ import { SITE } from './config.js';
 import { store, rankFor } from './store.js';
 import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } from './content.js';
 import { renderMarkdown } from './lib/markdown.js';
-import { getSection } from './lib/doc.js';
 import { createQuestion } from './ui/question.js';
 import { searchCurriculum } from './search.js';
 import { allBadgeDefs, evaluateBadges } from './badges.js';
