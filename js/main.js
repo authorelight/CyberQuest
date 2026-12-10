@@ -228,7 +228,7 @@ async function renderLesson(course, module, lesson) {
   const lessons = flattenLessons(course);
   const at = lessons.findIndex(x => x.lesson.key === lesson.key);
   const lessonWords = doc.nodes.filter(n => n.type === 'md' || (n.type === 'container' && n.name !== 'file'))
-    .map(n => n.type === 'md' ? n.text : n.main).join(' ').trim().split(/\\s+/).filter(Boolean).length;
+    .map(n => n.type === 'md' ? n.text : n.main).join(' ').trim().split(/\s+/).filter(Boolean).length;
   const readMinutes = lesson.minutes || Math.max(1, Math.ceil(lessonWords / 220));
   const lessonDone = store.isLessonDone(lesson.key);
   root.append(h('section.lesson-meta-strip',
@@ -292,7 +292,8 @@ async function renderLesson(course, module, lesson) {
   stopRead.addEventListener('click', stopReading);
   root.append(reader);
 
-  const content = h('article.lesson-content');\n  const lessonFiles = Object.fromEntries(doc.nodes
+  const content = h('article.lesson-content');
+  const lessonFiles = Object.fromEntries(doc.nodes
     .filter(node => node.type === 'container' && node.name === 'file' && node.args?.[0])
     .map(node => [node.args[0], node.main + '\n']));
   for (const node of doc.nodes) {
