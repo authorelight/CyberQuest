@@ -9,7 +9,6 @@ import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } f
 import { renderMarkdown } from './lib/markdown.js';
 import { getSection } from './lib/doc.js';
 import { searchCurriculum } from './search.js';
-import { evaluateBadges, allBadgeDefs } from './badges.js';
 
 const app = document.getElementById('app');
 const mainEl = document.createElement('main');
