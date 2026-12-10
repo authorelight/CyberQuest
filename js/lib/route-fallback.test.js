@@ -40,16 +40,16 @@ test('extractMissingMarkdownPath extracts the .md path cleanly', () => {
 });
 
 test('fallbackDashboardTarget computes module or course map fallback links', () => {
-  assert.deepEqual(fallbackDashboardTarget({ course: 'python', module: 'meet-python' }), {
-    href: '#/c/python/meet-python',
+  assert.deepEqual(fallbackDashboardTarget({ course: 'cybersecurity', module: '01-security-mindset' }), {
+    href: '#/c/cybersecurity/01-security-mindset',
     label: 'Back to module',
   });
-  assert.deepEqual(fallbackDashboardTarget({ course: 'python' }), {
-    href: '#/c/python',
+  assert.deepEqual(fallbackDashboardTarget({ course: 'cybersecurity' }), {
+    href: '#/c/cybersecurity',
     label: 'Browse course map',
   });
   assert.deepEqual(fallbackDashboardTarget({}), {
-    href: '#/c/python',
+    href: '#/c/cybersecurity',
     label: 'Browse course map',
   });
 });
