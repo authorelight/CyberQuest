@@ -70,12 +70,12 @@ These examples show why the CIA triad is not three abstract words to memorise. I
 
 A useful first step is to describe the asset, the unwanted event and the business impact. Avoid jumping straight to a tool or a product. A firewall may help with some network threats, but it will not correct an employee's mistaken spreadsheet formula.
 
-\`\`\`python run
+```python run
 incident = "customer records exposed"
 pillar = "Confidentiality"
 print("Incident:", incident)
 print("Affected pillar:", pillar)
-\`\`\`
+```
 
 The labels in this example are assigned by the analyst. Python does not understand the incident automatically. The human still needs to investigate the facts and choose a defensible classification.
 
@@ -87,11 +87,11 @@ For example, a lost laptop is a threat event. Leaving the laptop without disk en
 
 Start a threat discussion with an asset: customer records, a payment service, staff accounts or a backup. Then ask what could go wrong, which weakness might make it possible, and which CIA pillar would be affected. This keeps the discussion connected to real consequences rather than a long list of frightening technical terms.
 
-\`\`\`python run
+```python run
 assets = ["customer records", "payment service", "backup files"]
 for asset in assets:
     print("Review asset:", asset)
-\`\`\`
+```
 
 Notice that the program repeats the same instruction for each item. The important security habit is the inventory: you cannot protect an asset that nobody knows exists.
 
@@ -105,7 +105,7 @@ No control is perfect. Encryption does not stop an authorised user from sending 
 
 This is why security teams use **defence in depth**. It means placing more than one suitable safeguard around important assets. If one safeguard fails, another may prevent or reveal the damage. The controls should be independent enough to avoid sharing the same weakness.
 
-\`\`\`python run
+```python run
 controls = {
     "Confidentiality": "access permissions",
     "Integrity": "change verification",
@@ -113,7 +113,7 @@ controls = {
 }
 for pillar, control in controls.items():
     print(pillar, ":", control)
-\`\`\`
+```
 
 The dictionary connects each pillar to one example control. In a real design, a team would record several controls, owners and checks for each important asset.
 
@@ -123,12 +123,12 @@ Threat modelling is not a guessing competition. A useful assessment records what
 
 A simple checklist can make this habit repeatable. The example below counts the checks that have been completed. It does not prove that the checks were designed well, but it makes incomplete work visible.
 
-\`\`\`python run
+```python run
 checks = [True, True, False, True]
 completed = sum(checks)
 print("Completed:", completed)
 print("Remaining:", len(checks) - completed)
-\`\`\`
+```
 
 A count is a starting point, not a risk score. A team should not treat four small checks as equal to one critical control. Record the importance and evidence for each check separately.
 
