@@ -64,7 +64,7 @@ Keep your solution concise and test edge cases like empty strings or boundary va
 Read likelihood (1-5) and impact (1-5) on two lines. Print `HIGH` if their product is at least 15, `MEDIUM` if at least 8, else `LOW`.
 %% config
 mode: io
-par: 6
+par: 7
 %% in High risk
 4
 4
