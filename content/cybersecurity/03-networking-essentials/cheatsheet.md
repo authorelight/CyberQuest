@@ -6,7 +6,7 @@ title: Networking Essentials: cheat sheet
 - Explain how data is encapsulated across the TCP/IP layers
 - Calculate IPv4 network ranges and usable hosts from CIDR notation
 - Identify common TCP/UDP ports and encrypted vs. cleartext protocols
-- Trace DNS resolution and recognize network boundary risks
+- Trace DNS resolution and recognise network boundary risks
 
 ## Quick Lab Command
 
