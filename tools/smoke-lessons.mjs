@@ -184,7 +184,6 @@ try {
     }
     store.setName('Browser Test Learner');
   }, { lessonRows:progressLessons, moduleRows:progressModules });
-  await page.reload({ waitUntil:'domcontentloaded' });
   await page.evaluate(() => { location.hash = '#/certificate/cybersecurity'; });
   await page.locator('.certificate-card').waitFor({ state:'attached', timeout:15000 });
   const certificateDom = await page.evaluate(() => ({
