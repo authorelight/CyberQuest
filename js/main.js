@@ -373,10 +373,11 @@ function renderCertificate(course) {
   root.append(link('/', '← Dashboard'));
   const lessons = flattenLessons(course);
   const completedLessons = lessons.filter(item => !!store.state.lessons?.[item.lesson.key]).length;
-  const passedQuizzes = course.modules.filter(module => !!store.quiz(module.key + '#quiz')?.passed).length;
-  const clearedGames = course.modules.filter(module => !!store.game(module.key).done).length;
-  const totalModules = course.modules.length;
-  const unlocked = completedLessons === lessons.length && passedQuizzes === totalModules && clearedGames === totalModules;
+  const quizModules = course.modules.filter(module => !!module.quiz).length;
+  const gameModules = course.modules.filter(module => !!module.game).length;
+  const passedQuizzes = course.modules.filter(module => module.quiz && !!store.quiz(module.key + '#quiz')?.passed).length;
+  const clearedGames = course.modules.filter(module => module.game && !!store.game(module.key).done).length;
+  const unlocked = completedLessons === lessons.length && passedQuizzes === quizModules && clearedGames === gameModules;
   const nameInput = h('input.certificate-name-input', { type:'text', maxlength:60, placeholder:'Enter the name to print on your certificate', value:store.state.name || '', 'aria-label':'Name for certificate' });
   const saveName = h('button.btn.btn-secondary', { type:'button', onclick:() => {
     store.setName(nameInput.value.trim());
@@ -396,7 +397,7 @@ function renderCertificate(course) {
         h('p.certificate-intro', 'This certificate is proudly presented to'),
         awardee,
         h('p.certificate-copy', 'for successfully completing the full CyberQuest cybersecurity learning pathway, including all guided lessons, module assessments and practical Cyber Lab challenges.'),
-        h('div.certificate-meta', h('span', 'Awarded ' + date), h('span', '15 modules · 60 lessons · 15 practical labs')),
+        h('div.certificate-meta', h('span', 'Awarded ' + date), h('span', course.modules.length + ' modules · ' + lessons.length + ' lessons · ' + gameModules + ' practical labs')),
         h('span.certificate-signature', 'CyberQuest Academy')
       )
     ));
@@ -413,8 +414,8 @@ function renderCertificate(course) {
       h('p', 'Complete every lesson, pass each module knowledge check and clear every Cyber Lab challenge. Your progress is saved on this device.'),
       h('div.certificate-requirements',
         h('div.certificate-requirement', h('strong', completedLessons + ' / ' + lessons.length), h('span', 'Lessons completed')),
-        h('div.certificate-requirement', h('strong', passedQuizzes + ' / ' + totalModules), h('span', 'Module assessments passed')),
-        h('div.certificate-requirement', h('strong', clearedGames + ' / ' + totalModules), h('span', 'Cyber Labs cleared'))
+        h('div.certificate-requirement', h('strong', passedQuizzes + ' / ' + quizModules), h('span', 'Module assessments passed')),
+        h('div.certificate-requirement', h('strong', clearedGames + ' / ' + gameModules), h('span', 'Cyber Labs cleared'))
       )
     ));
   }
