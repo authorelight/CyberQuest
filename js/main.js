@@ -320,7 +320,7 @@ async function renderGameBriefing(course, module) {
             const recorded = store.recordGameLevel(module.key, level.id, gameResult.stars || 1, game.levels.length);
             const currentBest = store.game(module.key).levels?.[level.id];
             if (levelBadge) levelBadge.textContent = currentBest.stars + ' ★ best';
-            else { const badge = h('span.status-pill', currentBest.stars + ' ★ best'); levelHeading.append(badge); }
+            else { levelBadge = h('span.status-pill', currentBest.stars + ' ★ best'); levelHeading.append(levelBadge); }
             progressLabel.textContent = Object.keys(store.game(module.key).levels || {}).length + ' of ' + game.levels.length + ' levels cleared';
             status.textContent = 'Challenge cleared · ' + gameResult.stars + ' star(s)' + (recorded.gained ? ' · +' + recorded.gained + ' XP' : '') + '. ' + (gameResult.message || '');
           } else {
@@ -338,7 +338,7 @@ async function renderGameBriefing(course, module) {
         stopBtn.hidden = true;
       }
     });
-    const levelBadge = saved ? h('span.status-pill', saved.stars + ' ★ best') : null;
+    let levelBadge = saved ? h('span.status-pill', saved.stars + ' ★ best') : null;
     const levelHeading = h('div.game-level-heading', h('div', h('p.dashboard-kicker', 'LEVEL ' + (index + 1) + ' OF ' + game.levels.length), h('h2', level.title)), levelBadge);
     const commands = engineInfo(game.engine, level).commands || [];
     const commandBar = commands.length ? h('div.game-command-chips', ...commands.map(c => h('button.btn.btn-ghost.btn-sm', { type:'button', title:c.text, onclick:() => editor.insert(c.insert || c.sig) }, c.sig))) : null;
