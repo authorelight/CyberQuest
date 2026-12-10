@@ -368,6 +368,58 @@ async function renderGameBriefing(course, module) {
   });
   return root;
 }
+function renderCertificate(course) {
+  const root = page('Certificate of completion', 'A record of the work you have completed in CyberQuest Academy.');
+  root.append(link('/', '← Dashboard'));
+  const lessons = flattenLessons(course);
+  const completedLessons = lessons.filter(item => !!store.state.lessons?.[item.lesson.key]).length;
+  const passedQuizzes = course.modules.filter(module => !!store.quiz(module.key + '#quiz')?.passed).length;
+  const clearedGames = course.modules.filter(module => !!store.game(module.key).done).length;
+  const totalModules = course.modules.length;
+  const unlocked = completedLessons === lessons.length && passedQuizzes === totalModules && clearedGames === totalModules;
+  const nameInput = h('input.certificate-name-input', { type:'text', maxlength:60, placeholder:'Enter the name to print on your certificate', value:store.state.name || '', 'aria-label':'Name for certificate' });
+  const saveName = h('button.btn.btn-secondary', { type:'button', onclick:() => {
+    store.setName(nameInput.value.trim());
+    awardee.textContent = nameInput.value.trim() || 'CyberQuest Learner';
+    nameStatus.textContent = 'Certificate name saved on this device.';
+  } }, 'Save name');
+  const nameStatus = h('p.certificate-name-status', { role:'status', 'aria-live':'polite' });
+  const awardee = h('p.certificate-awardee', store.state.name || 'CyberQuest Learner');
+  const date = new Intl.DateTimeFormat('en-GB', { day:'numeric', month:'long', year:'numeric' }).format(new Date());
+  if (unlocked) {
+    root.append(h('section.certificate-card',
+      h('div.certificate-inner',
+        h('span.certificate-brand', SITE.name),
+        h('span.certificate-seal', 'CQ'),
+        h('p.certificate-kicker', 'CERTIFICATE OF COMPLETION'),
+        h('h2', 'Cybersecurity & Ethical Hacking'),
+        h('p.certificate-intro', 'This certificate is proudly presented to'),
+        awardee,
+        h('p.certificate-copy', 'for successfully completing the full CyberQuest cybersecurity learning pathway, including all guided lessons, module assessments and practical Cyber Lab challenges.'),
+        h('div.certificate-meta', h('span', 'Awarded ' + date), h('span', '15 modules · 60 lessons · 15 practical labs')),
+        h('span.certificate-signature', 'CyberQuest Academy')
+      )
+    ));
+    root.append(h('div.certificate-actions',
+      h('label.certificate-name-label', 'Certificate name', nameInput),
+      saveName,
+      h('button.btn.btn-primary', { type:'button', onclick:() => window.print() }, 'Print / Save as PDF'),
+      nameStatus
+    ));
+  } else {
+    root.append(h('section.content-panel.certificate-locked',
+      h('span.certificate-lock', '◈'),
+      h('h2', 'Your certificate is not unlocked yet'),
+      h('p', 'Complete every lesson, pass each module knowledge check and clear every Cyber Lab challenge. Your progress is saved on this device.'),
+      h('div.certificate-requirements',
+        h('div.certificate-requirement', h('strong', completedLessons + ' / ' + lessons.length), h('span', 'Lessons completed')),
+        h('div.certificate-requirement', h('strong', passedQuizzes + ' / ' + totalModules), h('span', 'Module assessments passed')),
+        h('div.certificate-requirement', h('strong', clearedGames + ' / ' + totalModules), h('span', 'Cyber Labs cleared'))
+      )
+    ));
+  }
+  return root;
+}
 async function renderQuiz(course, module) {
   const doc = await loadDoc(course.id, module.id, module.quiz || 'quiz.md');
   const root = page('Knowledge check · ' + module.title, 'Work through each question, submit your answers and review the explanations.');
@@ -510,6 +562,9 @@ async function renderRoute() {
       else node.append(h('div.badge-grid', h('p.search-hint', 'Your first achievement is waiting. Complete a lesson or solve a practice exercise to get started.')));
       node.append(h('div.section-heading', h('h2', 'Module progress'), h('p', 'Continue building your knowledge pathway.')));
       node.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
+    } else if (parts[0] === 'certificate') {
+      const course = await getCourse(parts[1]);
+      node = renderCertificate(course);
     } else if (parts[0] === 'help') {
       node = page('Help & guidance', 'CyberQuest lessons and progress run in your browser. Progress is saved on this device. Use the dashboard to choose a module, then open lessons in sequence.');
       node.append(link('/', '← Dashboard'));
@@ -549,6 +604,7 @@ function shell() {
       h('a.nav-link', { href:'#/' }, 'Dashboard'),
       h('a.nav-link', { href:'#/c/cybersecurity' }, 'Course'),
       h('a.nav-link', { href:'#/progress' }, 'Progress'),
+      h('a.nav-link', { href:'#/certificate/cybersecurity' }, 'Certificate'),
       h('a.nav-link', { href:'#/help' }, 'Help')
     ),
     h('button.theme-toggle', { type:'button', 'aria-label':'Switch colour theme', title:'Switch colour theme', onclick: () => {
