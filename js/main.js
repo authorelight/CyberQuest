@@ -75,11 +75,11 @@ function renderHome(course) {
   const done = lessons.filter(x => !!state.lessons?.[x.lesson.key]).length;
   const pct = total ? Math.round(done / total * 100) : 0;
   const next = lessons.find(x => !state.lessons?.[x.lesson.key]) || lessons[0];
-  const lastMatch = typeof state.last?.route === 'string'
-    ? state.last.route.match(/^#?\\/c\\/([^/]+)\\/([^/]+)\\/([^/?#]+)$/)
-    : null;
-  const lastLesson = lastMatch && lastMatch[1] === course.id
-    ? lessons.find(x => x.module.id === lastMatch[2] && x.lesson.id === lastMatch[3])
+  const lastParts = typeof state.last?.route === 'string'
+    ? state.last.route.replace(/^#/, '').split('/').filter(Boolean)
+    : [];
+  const lastLesson = lastParts.length === 4 && lastParts[0] === 'c' && lastParts[1] === course.id
+    ? lessons.find(x => x.module.id === lastParts[2] && x.lesson.id === lastParts[3])
     : null;
   const resumeLesson = lastLesson || next;
   const rank = rankFor(state.xp || 0);
