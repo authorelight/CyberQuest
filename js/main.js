@@ -4,7 +4,8 @@
 
 import { h } from './lib/util.js';
 import { SITE } from './config.js';
-import { store, rankFor } from './store.js';
+import { store, rankFor, prefs } from './store.js';
+import { nextThemeMode } from './lib/theme.js';
 import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } from './content.js';
 import { renderMarkdown } from './lib/markdown.js';
 import { createQuestion } from './ui/question.js';
@@ -353,6 +354,16 @@ function shell() {
       h('a.nav-link', { href:'#/progress' }, 'Progress'),
       h('a.nav-link', { href:'#/help' }, 'Help')
     ),
+    h('button.theme-toggle', { type:'button', 'aria-label':'Switch colour theme', title:'Switch colour theme', onclick: () => {
+      const current = document.documentElement.dataset.theme || 'dark';
+      const next = nextThemeMode(current);
+      document.documentElement.dataset.theme = next;
+      prefs.set('theme', next);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = next === 'dark' ? '#0a1226' : '#f3f6fb';
+      const button = document.querySelector('.theme-toggle');
+      if (button) { button.textContent = next === 'dark' ? '☾' : '☀'; button.setAttribute('aria-label', next === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'); }
+    } }, document.documentElement.dataset.theme === 'light' ? '☀' : '☾'),
     h('span.xp-chip', (store.state.xp || 0) + ' XP')
   );
   const footer = h('footer.site-foot', h('p', SITE.name + ' · Learn safely. Practise responsibly. Progress is saved on this device.'));
