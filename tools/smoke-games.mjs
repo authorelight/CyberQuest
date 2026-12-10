@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from './serve.mjs';
 import { parseDoc } from '../js/lib/doc.js';
@@ -16,7 +17,6 @@ const require = createRequire(import.meta.url);
 function loadPlaywright() {
   try { return require('playwright'); } catch {}
   try {
-    const { execSync } = await import('node:child_process');
     return require(path.join(execSync('npm root -g', { encoding:'utf8' }).trim(), 'playwright'));
   } catch {}
   throw new Error('Playwright is not installed. Install it globally and run playwright install chromium.');
