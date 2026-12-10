@@ -309,9 +309,11 @@ async function renderRoute() {
         )
       ));
       node.append(h('div.section-heading', h('h2', 'Achievements'), h('p', earned.length + ' of ' + defs.length + ' milestones earned')));
-      node.append(h('div.badge-grid', ...(earned.length ? earned.map(b => h('article.achievement-card',
+      const badgeCards = earned.map(b => h('article.achievement-card',
         h('span.achievement-icon', '✦'), h('div', h('strong', b.title), h('p', b.text))
-      )) : [h('p.search-hint', 'Your first achievement is waiting. Complete a lesson or solve a practice exercise to get started.')]))));
+      ));
+      if (badgeCards.length) node.append(h('div.badge-grid', ...badgeCards));
+      else node.append(h('div.badge-grid', h('p.search-hint', 'Your first achievement is waiting. Complete a lesson or solve a practice exercise to get started.')));
       node.append(h('div.section-heading', h('h2', 'Module progress'), h('p', 'Continue building your knowledge pathway.')));
       node.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
     } else if (parts[0] === 'help') {
