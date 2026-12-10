@@ -81,3 +81,62 @@ Security headers and access controls are optional on internal networks
 %% explain
 Document every command, timestamp, and observation clearly so another engineer can reproduce and verify your remediation.
 %% end
+
+
+%% question q7 | multi
+Which actions would improve the security of Tunde's customer records? Select every suitable answer.
+%% choice correct
+Limit access to staff who need the records for their work
+%% choice
+Give every staff member the same administrator account
+%% choice correct
+Keep a tested backup and restrict who can restore it
+%% choice
+Assume that a policy document proves the controls are working
+%% explain
+Least privilege reduces unnecessary access. A tested and protected backup supports recovery. Shared administrator accounts weaken accountability, while policies need evidence that their controls operate in practice.
+%% end
+
+%% question q8 | predict
+A monitoring check reports whether every control passed. What does this program print?
+
+```python
+checks = [True, True, False]
+print("PASS" if all(checks) else "REVIEW")
+```
+%% answer
+REVIEW
+%% explain
+The built-in all function returns True only when every item is true. One failed check makes the condition false, so the program prints REVIEW.
+%% end
+
+%% question q9 | fill
+Complete the condition so the program prints AVAILABLE when a service can be reached.
+
+```python
+reachable = True
+print("AVAILABLE" ___ reachable else "CHECK")
+```
+%% answer
+if
+%% expected
+AVAILABLE
+%% explain
+A conditional expression places the true result before if, followed by the condition and the alternative after else. Here the service is reachable, so the first result is printed.
+%% end
+
+%% question q10 | order
+Put these lines in the correct order to print the three CIA pillars, one per line. One line is not needed.
+%% lines
+pillars = ["Confidentiality", "Integrity", "Availability"]
+for pillar in pillars:
+    print(pillar)
+%% distractors
+print(pillars)
+%% expected
+Confidentiality
+Integrity
+Availability
+%% explain
+Create the list before using it. The for loop then visits each item and print displays the current item. Printing the whole list would show a different representation rather than one pillar per line.
+%% end
