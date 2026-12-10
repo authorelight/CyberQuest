@@ -156,3 +156,24 @@ body { background:var(--bg); background-image:radial-gradient(ellipse at 78% 0%,
 .search-result-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-3);font-size:.72rem}
 .search-result-arrow{color:var(--info)}
 @media(max-width:640px){.search-result-list{grid-template-columns:minmax(0,1fr)}.curriculum-search{padding:1rem}}
+
+.progress-insight{padding:1.2rem 1.35rem}
+.progress-insight .section-heading{margin:.1rem 0 1rem}
+.progress-insight .section-heading h2{font-size:1.2rem}
+.week-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:.7rem;min-height:9.5rem;padding:.8rem .3rem .2rem;border-bottom:1px solid var(--rule)}
+.week-day{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:.4rem;min-width:0;height:8.8rem}
+.week-bar-track{display:flex;align-items:end;justify-content:center;width:min(2.1rem,80%);height:6.4rem;overflow:hidden;border-radius:8px 8px 3px 3px;background:var(--surface-2)}
+.week-bar-track span{display:block;width:100%;min-height:0;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#20d9f3,#7668ef);transition:height .35s}
+.week-day strong{color:var(--ink-2);font-size:.72rem}
+.week-day small{color:var(--ink-3);font-size:.7rem}
+.daily-goal{display:grid;gap:.55rem;margin-top:1.2rem}
+.daily-goal-copy{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.daily-goal-copy strong{font-size:.88rem}
+.daily-goal-copy span{color:var(--ink-3);font-size:.8rem}
+.badge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.achievement-card{display:flex;align-items:flex-start;gap:.75rem;min-width:0;padding:1rem;border:1px solid rgba(66,214,160,.24);border-radius:13px;background:linear-gradient(145deg,var(--surface),var(--ok-bg))}
+.achievement-icon{display:grid;place-items:center;flex:0 0 2.1rem;height:2.1rem;border-radius:9px;background:rgba(66,214,160,.13);color:var(--ok);font-size:1.1rem}
+.achievement-card strong{color:var(--ink);font-size:.88rem}
+.achievement-card p{margin:.25rem 0 0;color:var(--ink-3);font-size:.76rem;line-height:1.5}
+@media(max-width:800px){.badge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.badge-grid{grid-template-columns:minmax(0,1fr)}.week-bars{gap:.35rem}.week-day{height:7.8rem}.week-bar-track{height:5.5rem}}
