@@ -18,6 +18,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -35,7 +36,7 @@ jobs:
         run: npm run build
       - name: Install Python validation dependencies
         run: npm ci --prefix tools
-      - name: Run browser-equivalent Python and game tests
+      - name: Run full Python, exercise, quiz and Cyber Lab tests
         run: npm run validate --prefix tools -- --strict
       - name: Configure Pages
         uses: actions/configure-pages@v5
