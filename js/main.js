@@ -251,9 +251,10 @@ async function renderGameBriefing(course, module) {
     return root;
   }
   const progress = store.game(module.key);
+  const progressLabel = h('span', Object.keys(progress.levels || {}).length + ' of ' + game.levels.length + ' levels cleared');
   root.append(h('section.content-panel.game-progress-strip',
     h('strong', 'Your challenge progress'),
-    h('span', Object.keys(progress.levels || {}).length + ' of ' + game.levels.length + ' levels cleared')
+    progressLabel
   ));
   let harnessPromise = null;
   const getHarness = () => {
@@ -263,9 +264,11 @@ async function renderGameBriefing(course, module) {
   game.levels.forEach((level, index) => {
     const levelKey = module.key + '#' + level.id;
     const saved = store.game(module.key).levels?.[level.id];
+    const savedDraft = store.getDraft(levelKey);
     let triggerRun = null;
     const editor = createEditor({
-      value: level.starter || '',
+      value: savedDraft === null ? (level.starter || '') : savedDraft,
+      onChange: value => store.setDraft(levelKey, value),
       minLines: 4,
       maxLines: 24,
       ariaLabel: 'Python editor for ' + level.title,
@@ -315,6 +318,10 @@ async function renderGameBriefing(course, module) {
           await stage.show(gameResult, { autoplay:true });
           if (gameResult.passed) {
             const recorded = store.recordGameLevel(module.key, level.id, gameResult.stars || 1, game.levels.length);
+            const currentBest = store.game(module.key).levels?.[level.id];
+            if (levelBadge) levelBadge.textContent = currentBest.stars + ' ★ best';
+            else { const badge = h('span.status-pill', currentBest.stars + ' ★ best'); levelHeading.append(badge); }
+            progressLabel.textContent = Object.keys(store.game(module.key).levels || {}).length + ' of ' + game.levels.length + ' levels cleared';
             status.textContent = 'Challenge cleared · ' + gameResult.stars + ' star(s)' + (recorded.gained ? ' · +' + recorded.gained + ' XP' : '') + '. ' + (gameResult.message || '');
           } else {
             status.textContent = 'Not cleared yet. ' + (gameResult.message || 'Review the test results and try again.');
@@ -331,10 +338,12 @@ async function renderGameBriefing(course, module) {
         stopBtn.hidden = true;
       }
     });
+    const levelBadge = saved ? h('span.status-pill', saved.stars + ' ★ best') : null;
+    const levelHeading = h('div.game-level-heading', h('div', h('p.dashboard-kicker', 'LEVEL ' + (index + 1) + ' OF ' + game.levels.length), h('h2', level.title)), levelBadge);
     const commands = engineInfo(game.engine, level).commands || [];
     const commandBar = commands.length ? h('div.game-command-chips', ...commands.map(c => h('button.btn.btn-ghost.btn-sm', { type:'button', title:c.text, onclick:() => editor.insert(c.insert || c.sig) }, c.sig))) : null;
     root.append(h('section.content-panel.game-level',
-      h('div.game-level-heading', h('div', h('p.dashboard-kicker', 'LEVEL ' + (index + 1) + ' OF ' + game.levels.length), h('h2', level.title)), saved ? h('span.status-pill', saved.stars + ' ★ best') : null),
+      levelHeading,
       prose(level.briefing),
       stage.el,
       h('h3', 'Write your Python solution'),
