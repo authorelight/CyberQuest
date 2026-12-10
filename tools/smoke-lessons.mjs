@@ -6,6 +6,7 @@ import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from './serve.mjs';
 import { parseDoc } from '../js/lib/doc.js';
+import { parseGame } from '../js/games/levels.js';
 import { exerciseSpec, questionSpec, blankAnswers } from '../js/lib/specs.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,7 +30,10 @@ for (const courseId of index.courses) {
     const dir = path.join(CONTENT, courseId, moduleId);
     const meta = readJson(path.join(dir, 'module.json'));
     const quizFile = path.join(dir, meta.quiz || 'quiz.md');
-    modules.push({ courseId, moduleId, meta, quizDoc:fs.existsSync(quizFile) ? parseDoc(fs.readFileSync(quizFile, 'utf8'), { file:quizFile }) : null });
+    const gameFile = path.join(dir, meta.game || 'game.md');
+    const quizDoc = fs.existsSync(quizFile) ? parseDoc(fs.readFileSync(quizFile, 'utf8'), { file:quizFile }) : null;
+    const gameLevels = fs.existsSync(gameFile) ? parseGame(parseDoc(fs.readFileSync(gameFile, 'utf8'), { file:gameFile })).levels.map(level => level.id) : [];
+    modules.push({ courseId, moduleId, meta, quizDoc, gameLevels });
     for (const lesson of meta.lessons || []) {
       const file = path.join(dir, lesson.file || (lesson.id + '.md'));
       const doc = parseDoc(fs.readFileSync(file, 'utf8'), { file });
@@ -160,23 +164,25 @@ try {
     const quizSaved = await page.evaluate(key => JSON.parse(localStorage.getItem('cq:v1') || '{}').quizzes?.[key]?.passed, `${M.courseId}/${M.moduleId}#quiz`);
     if (!quizSaved) throw new Error(`${M.moduleId}: passed quiz was not saved`);
   }
-  // Exercise the certificate gate with a complete synthetic local progress record.
+  // Complete the local progress record through the same store API used by the app.
   const progressLessons = lessons.map(item => ({ courseId:item.courseId, moduleId:item.moduleId, lessonId:item.lesson.id }));
-  const progressModules = [...new Map(lessons.map(item => [item.courseId + '/' + item.moduleId, { courseId:item.courseId, moduleId:item.moduleId }])).values()];
-  await page.evaluate(({ lessonRows, moduleRows }) => {
-    const state = JSON.parse(localStorage.getItem('cq:v1') || '{}');
-    state.v = 1;
-    state.name = 'Browser Test Learner';
-    state.lessons = state.lessons || {};
-    state.quizzes = state.quizzes || {};
-    state.games = state.games || {};
-    for (const item of lessonRows) state.lessons[item.courseId + '/' + item.moduleId + '/' + item.lessonId] = Date.now();
+  const progressModules = modules.map(item => ({
+    courseId:item.courseId,
+    moduleId:item.moduleId,
+    quizCount:item.quizDoc ? item.quizDoc.nodes.filter(n => n.type === 'container' && n.name === 'question').length : 0,
+    gameLevels:item.gameLevels,
+  }));
+  await page.evaluate(async ({ lessonRows, moduleRows }) => {
+    const { store } = await import('/js/store.js');
+    for (const item of lessonRows) store.completeLesson(item.courseId + '/' + item.moduleId + '/' + item.lessonId);
     for (const item of moduleRows) {
       const key = item.courseId + '/' + item.moduleId;
-      state.quizzes[key + '#quiz'] = { best:8, total:8, passed:true, perfect:true, ts:Date.now() };
-      state.games[key] = { done:Date.now(), levels:{} };
+      if (item.quizCount) store.recordQuiz(key + '#quiz', item.quizCount, item.quizCount);
+      if (item.gameLevels.length) {
+        for (const levelId of item.gameLevels) store.recordGameLevel(key, levelId, 3, item.gameLevels.length);
+      }
     }
-    localStorage.setItem('cq:v1', JSON.stringify(state));
+    store.setName('Browser Test Learner');
   }, { lessonRows:progressLessons, moduleRows:progressModules });
   await page.reload({ waitUntil:'domcontentloaded' });
   await page.evaluate(() => { location.hash = '#/certificate/cybersecurity'; });
