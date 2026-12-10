@@ -57,6 +57,7 @@ print(len(hashlib.pbkdf2_hmac("sha256", b"test", b"salt", 1000).hex()))
 %% tests
 expect_output("64")
 check(calls("pbkdf2_hmac"), "uses hashlib.pbkdf2_hmac")
+expect(hashlib.pbkdf2_hmac("sha256", b"password", b"salt", 1).hex(), "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b", "matches the PBKDF2-HMAC-SHA256 reference vector")
 %% hint
 Read the starter comments carefully and check what exact output the tests expect.
 %% hint
