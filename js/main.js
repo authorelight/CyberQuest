@@ -10,6 +10,8 @@ import { loadCourseList, loadCourse, loadDoc, fetchText, flattenLessons, moduleP
 import { runner } from './py/runner.js';
 import { createEditor } from './ui/editor.js';
 import { createConsole, consoleHandlers } from './ui/console.js';
+import { createExercise } from './ui/exercise.js';
+import { createQuestion } from './ui/question.js';
 import { parseGame, pythonLevel, harnessSource, firstInput, levelFiles } from './games/levels.js';
 import { createStage, engineInfo } from './games/engines.js';
 import { renderMarkdown } from './lib/markdown.js';
@@ -213,18 +215,19 @@ async function renderLesson(course, module, lesson) {
   stopRead.addEventListener('click', stopReading);
   root.append(reader);
 
+  const lessonFiles = Object.fromEntries(doc.nodes
+    .filter(node => node.type === 'container' && node.name === 'file' && node.args?.[0])
+    .map(node => [node.args[0], node.main + '\\n']));
   for (const node of doc.nodes) {
     if (node.type === 'md') root.append(prose(node.text));
     else if (node.type === 'container') {
+      if (node.name === 'file') continue;
       if (['tip','warn','note','key','redteam','blueteam'].includes(node.name)) {
         root.append(h('aside.callout', h('strong', node.args?.[0] || node.name), prose(node.main)));
-      } else if (node.name === 'exercise' || node.name === 'question') {
-        const body = h('section.content-panel', h('h2', node.args?.[1] || (node.name === 'exercise' ? 'Practice exercise' : 'Knowledge check')), prose(node.main));
-        for (const sec of node.sections || []) {
-          if (['intro','hint','explain','success'].includes(sec.name)) body.append(prose(sec.text));
-          else if (sec.name === 'starter' || sec.name === 'solution') body.append(h('h3', sec.name === 'starter' ? 'Try it' : 'Example solution'), h('pre.code-static', h('code', sec.text)));
-        }
-        root.append(body);
+      } else if (node.name === 'exercise') {
+        root.append(createExercise(node, { key:module.key, files:lessonFiles }));
+      } else if (node.name === 'question') {
+        root.append(createQuestion(node, { key:module.key, mode:'inline' }));
       }
     }
   }
