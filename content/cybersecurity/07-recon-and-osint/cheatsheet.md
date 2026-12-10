@@ -4,7 +4,7 @@ title: Reconnaissance & OSINT: cheat sheet
 ## Key Outcomes
 
 - Distinguish passive OSINT from active enumeration
-- Analyze DNS records and certificate transparency logs for forgotten assets
+- Analyse DNS records and certificate transparency logs for forgotten assets
 - Build and deduplicate an authorized asset inventory
 - Filter discovered subdomains strictly against scope boundaries
 
