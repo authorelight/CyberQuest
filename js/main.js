@@ -233,6 +233,35 @@ async function renderLesson(course, module, lesson) {
   root.append(h('div.btn-row.lesson-actions', ...actions));
   return root;
 }
+async function renderGameBriefing(course, module) {
+  const doc = await loadDoc(course.id, module.id, module.game || 'game.md');
+  const root = page(module.gameTitle || doc.meta.title || 'Cyber Lab challenge', module.gameSummary || 'Apply the ideas from this module in a guided cybersecurity challenge.');
+  root.append(link('/c/' + course.id + '/' + module.id, '← Back to module'));
+  for (const node of doc.nodes) {
+    if (node.type === 'md') root.append(prose(node.text));
+    else if (node.type === 'container' && node.name === 'level') {
+      const level = h('section.content-panel.game-level',
+        h('p.dashboard-kicker', 'CHALLENGE LEVEL'),
+        h('h2', node.args?.[1] || node.args?.[0] || 'Mission'),
+        prose(node.main)
+      );
+      for (const section of node.sections || []) {
+        if (section.name === 'hint') level.append(h('aside.callout', h('strong', 'Hint'), prose(section.text)));
+        else if (section.name === 'starter') level.append(h('h3', 'Starter code'), h('pre.code-static', h('code', section.text)));
+        else if (section.name === 'solution') {
+          const details = h('details.game-solution', h('summary', 'Reveal example solution'), h('pre.code-static', h('code', section.text)));
+          level.append(details);
+        } else if (['map','test','in','out','call','returns'].includes(section.name)) {
+          level.append(h('h3', section.name === 'map' ? 'Challenge map' : section.name === 'test' ? 'Test case' : 'Test data'), h('pre.code-static', h('code', section.text)));
+        }
+      }
+      root.append(level);
+    }
+  }
+  root.append(h('aside.callout', h('strong', 'Challenge mode'), 'These mission briefings and starter examples are available. The interactive game runner is not yet connected to this restored course reader.'));
+  return root;
+}
+
 async function renderQuiz(course, module) {
   const doc = await loadDoc(course.id, module.id, module.quiz || 'quiz.md');
   const root = page('Knowledge check · ' + module.title, 'Work through each question, submit your answers and review the explanations.');
@@ -386,6 +415,7 @@ async function renderRoute() {
         if (!module) throw new Error('The requested module could not be found.');
         if (parts.length === 3) node = renderModule(course, module);
         else if (parts[3] === 'quiz' || parts[3] === 'quiz.md') node = await renderQuiz(course, module);
+        else if (parts[3] === 'game') node = await renderGameBriefing(course, module);
         else if (parts[3] === 'cheatsheet') {
           const doc = await loadDoc(course.id, module.id, module.cheatsheet || 'cheatsheet.md');
           node = page(module.title + ' · Cheat sheet');
