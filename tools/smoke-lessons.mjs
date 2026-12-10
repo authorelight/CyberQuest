@@ -1,0 +1,129 @@
+// Browser integration tests for lesson pages, graded exercises and inline questions.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createServer } from './serve.mjs';
+import { parseDoc } from '../js/lib/doc.js';
+import { exerciseSpec, questionSpec, blankAnswers } from '../js/lib/specs.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CONTENT = path.join(ROOT, 'content');
+const MOBILE = process.argv.includes('--mobile');
+const VIEWPORT = MOBILE ? { width:390, height:844 } : { width:1365, height:900 };
+const require = createRequire(import.meta.url);
+function loadPlaywright() {
+  try { return require('playwright'); } catch {}
+  try { return require(path.join(execSync('npm root -g', { encoding:'utf8' }).trim(), 'playwright')); } catch {}
+  throw new Error('Playwright is not installed. Install it globally and run playwright install chromium.');
+}
+function readJson(file) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+
+const index = readJson(path.join(CONTENT, 'courses.json'));
+const lessons = [];
+for (const courseId of index.courses) {
+  const course = readJson(path.join(CONTENT, courseId, 'course.json'));
+  for (const moduleId of (course.modules || (course.lines || []).flatMap(line => line.modules || []))) {
+    const dir = path.join(CONTENT, courseId, moduleId);
+    const meta = readJson(path.join(dir, 'module.json'));
+    for (const lesson of meta.lessons || []) {
+      const file = path.join(dir, lesson.file || (lesson.id + '.md'));
+      const doc = parseDoc(fs.readFileSync(file, 'utf8'), { file });
+      lessons.push({ courseId, moduleId, lesson, doc });
+    }
+  }
+}
+if (!lessons.length) throw new Error('No lesson pages were found.');
+
+const { chromium } = loadPlaywright();
+const server = createServer();
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch({ headless:true });
+const context = await browser.newContext({ viewport:VIEWPORT, isMobile:MOBILE, hasTouch:MOBILE, serviceWorkers:'block' });
+const page = await context.newPage();
+page.setDefaultTimeout(20000);
+const errors = [];
+page.on('pageerror', error => errors.push('Page error: ' + error.message));
+page.on('console', message => { if (message.type() === 'error') errors.push('Console error: ' + message.text()); });
+page.on('response', response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()}: ${response.url()}`); });
+let exercisesRun = 0;
+let questionsAnswered = 0;
+
+try {
+  await page.goto(base, { waitUntil:'domcontentloaded' });
+  for (const item of lessons) {
+    const route = `#/c/${item.courseId}/${item.moduleId}/${item.lesson.id}`;
+    await page.evaluate(hash => { location.hash = hash; }, route);
+    await page.locator('.read-aloud-panel').waitFor({ state:'attached', timeout:30000 });
+    const exerciseNodes = item.doc.nodes.filter(n => n.type === 'container' && n.name === 'exercise');
+    const questionNodes = item.doc.nodes.filter(n => n.type === 'container' && n.name === 'question');
+    const pageExercises = page.locator('section.exercise');
+    const pageQuestions = page.locator('section.question');
+    if (await pageExercises.count() !== exerciseNodes.length) throw new Error(`${item.moduleId}/${item.lesson.id}: expected ${exerciseNodes.length} exercises, rendered ${await pageExercises.count()}`);
+    if (await pageQuestions.count() !== questionNodes.length) throw new Error(`${item.moduleId}/${item.lesson.id}: expected ${questionNodes.length} inline questions, rendered ${await pageQuestions.count()}`);
+
+    for (const node of exerciseNodes) {
+      const spec = exerciseSpec(node);
+      const exercise = page.locator(`#ex-${spec.id}`);
+      await exercise.locator('textarea.ed-ta').first().fill(spec.solution);
+      await exercise.locator('.ex-bar button.btn-primary').first().click();
+      await exercise.locator('.ex-banner.is-ok').waitFor({ state:'visible', timeout:150000 }).catch(async () => {
+        const status = await exercise.locator('.ex-banner').innerText().catch(() => 'No feedback');
+        const results = await exercise.locator('.ex-results').innerText().catch(() => '');
+        throw new Error(`${item.moduleId}/${item.lesson.id}/${spec.id}: model solution failed: ${(status + ' ' + results).replace(/\\s+/g,' ').slice(0,260)}`);
+      });
+      const result = (await exercise.locator('.ex-results-head h4').innerText()).trim();
+      if (!/^Checks: \\d+ of \\d+ passed$/.test(result)) throw new Error(`${item.moduleId}/${item.lesson.id}/${spec.id}: unexpected exercise result "${result}"`);
+      exercisesRun++;
+    }
+
+    for (const node of questionNodes) {
+      const spec = questionSpec(node);
+      const question = page.locator(`#q-${spec.id}`);
+      if (spec.type === 'choice' || spec.type === 'multi') {
+        const correct = spec.choices.map((choice, i) => choice.correct ? i : -1).filter(i => i >= 0);
+        if (!correct.length) throw new Error(`${item.moduleId}/${item.lesson.id}/${spec.id}: no correct answer is declared`);
+        await question.locator('.q-choices input').evaluateAll((inputs, indexes) => {
+          inputs.forEach((input, i) => {
+            input.checked = indexes.includes(i);
+            input.dispatchEvent(new Event('change', { bubbles:true }));
+          });
+        }, correct);
+      } else if (spec.type === 'predict') {
+        await question.locator('textarea.q-predict').fill(spec.answer);
+      } else if (spec.type === 'fill') {
+        const answers = blankAnswers(spec.answer);
+        const fields = question.locator('input.q-blank');
+        for (let i=0; i<answers.length; i++) await fields.nth(i).fill(answers[i][0]);
+      } else if (spec.type === 'order') {
+        await question.evaluate((root, lines) => {
+          const pool = root.querySelector('.q-pool');
+          for (const line of lines) {
+            const button = [...pool.querySelectorAll('button.q-piece')].find(el => el.textContent === line);
+            if (!button) throw new Error('Could not find answer line: ' + line);
+            button.click();
+          }
+        }, spec.lines);
+      } else {
+        throw new Error(`${item.moduleId}/${item.lesson.id}/${spec.id}: unsupported question type "${spec.type}"`);
+      }
+      await question.locator('.q-actions button').click();
+      await question.locator('.q-feedback.is-ok').waitFor({ state:'visible', timeout:15000 });
+      questionsAnswered++;
+    }
+
+    if (MOBILE) {
+      const dimensions = await page.evaluate(() => ({ width:document.documentElement.clientWidth, scroll:document.documentElement.scrollWidth }));
+      if (dimensions.scroll > dimensions.width + 1) throw new Error(`${item.moduleId}/${item.lesson.id}: horizontal overflow (${dimensions.scroll}px on ${dimensions.width}px screen)`);
+    }
+    console.log(`PASS ${item.moduleId}/${item.lesson.id}: ${exerciseNodes.length} exercise(s), ${questionNodes.length} question(s)`);
+  }
+  if (errors.length) throw new Error(errors.slice(0,12).join('\\n'));
+  console.log(`\\nLesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
+} finally {
+  await context.close().catch(() => {});
+  await browser.close().catch(() => {});
+  server.close();
+}
