@@ -256,6 +256,12 @@ async function renderGameBriefing(course, module) {
     h('strong', 'Your challenge progress'),
     progressLabel
   ));
+  const completionPanel = h('section.content-panel.game-completion', { hidden:!progress.done },
+    h('p.dashboard-kicker', 'MISSION COMPLETE'),
+    h('h2', 'Challenge cleared'),
+    h('p', 'You have completed every level in this Cyber Lab. Your stars and experience points have been saved on this device.')
+  );
+  root.append(completionPanel);
   let harnessPromise = null;
   const getHarness = () => {
     if (!harnessPromise) harnessPromise = harnessSource(game.engine, fetchText);
@@ -322,6 +328,7 @@ async function renderGameBriefing(course, module) {
             if (levelBadge) levelBadge.textContent = currentBest.stars + ' ★ best';
             else { levelBadge = h('span.status-pill', currentBest.stars + ' ★ best'); levelHeading.append(levelBadge); }
             progressLabel.textContent = Object.keys(store.game(module.key).levels || {}).length + ' of ' + game.levels.length + ' levels cleared';
+            if (store.game(module.key).done) completionPanel.hidden = false;
             status.textContent = 'Challenge cleared · ' + gameResult.stars + ' star(s)' + (recorded.gained ? ' · +' + recorded.gained + ' XP' : '') + '. ' + (gameResult.message || '');
           } else {
             status.textContent = 'Not cleared yet. ' + (gameResult.message || 'Review the test results and try again.');
