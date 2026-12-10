@@ -442,6 +442,7 @@ async function checkLesson(file, lesson, run, rep, links) {
   const minutes = lesson && lesson.minutes;
   if (minutes && exercises + ctx.runBlocks > 0) {
     const est = Math.round(ctx.words / 180 + exercises * 4 + questions + ctx.runBlocks * 0.4);
+    if (process.env.SHOW_MINUTES) console.log(`[minutes] ${where}: module.json ${minutes}, estimate ${est} (${ctx.words} words)`);
     if (minutes < est * 0.5 || minutes > est * 2.2) rep.warn(where, `module.json says ${minutes} minutes but the content suggests about ${est}`);
   }
   await gateSnippets(run, ctx.snips, rep, where);

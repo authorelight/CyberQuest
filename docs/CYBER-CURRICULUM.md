@@ -30,7 +30,7 @@ The cast:
 4. 09:09: they edit `/tmp/.cache/update.sh`, a world-writable script that a cron job runs as `www-data` every five minutes. Chidi wrote it as a cache cleaner; it now downloads and runs a program from `198.51.100.23`.
 5. 09:10 onwards: the server talks to `198.51.100.23` (port 80, then port 4444) and sends out about 48 KB.
 
-The weaknesses behind it, and others the learner finds on the way: an exposed `.env`, an SQL error on the product API, reflected input on `/search`, a former employee's live account, SSH allowing root and passwords, a world-writable cron script and backup script, MySQL and a forgotten Python web server open to everyone, outdated packages, old TLS versions, missing security headers and weak cookie flags. The **staging** server (`10.10.0.22`) is the "good" copy: hardened headers, safe cookies, input validation. Learners compare the two.
+The weaknesses behind it, and others the learner finds on the way: an exposed `.env`, an SQL error on the product API, reflected input on `/search`, a former employee's live account, SSH open to the whole internet and allowing root and passwords, a world-writable cron script and backup script, MySQL and a forgotten Python web server open to everyone, outdated packages, old TLS versions, missing security headers and weak cookie flags. The **staging** server (`10.10.0.22`) is the "good" copy: hardened headers, safe cookies, input validation. Learners compare the two.
 
 ## 3. The lab
 

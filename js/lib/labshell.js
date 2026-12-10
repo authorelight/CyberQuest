@@ -40,7 +40,7 @@ const ACCESS_LOG = `10.10.0.7 - - [12/Mar/2026:09:00:02 +0100] "GET / HTTP/1.1" 
 10.10.0.9 - - [12/Mar/2026:09:01:40 +0100] "POST /cart/add HTTP/1.1" 302 0 "-" "Mozilla/5.0 (Android 14)"
 203.0.113.45 - - [12/Mar/2026:09:03:10 +0100] "GET /admin HTTP/1.1" 403 162 "-" "curl/8.5.0"
 203.0.113.45 - - [12/Mar/2026:09:03:11 +0100] "GET /backup.zip HTTP/1.1" 404 162 "-" "curl/8.5.0"
-203.0.113.45 - - [12/Mar/2026:09:03:12 +0100] "GET /.env HTTP/1.1" 200 96 "-" "curl/8.5.0"
+203.0.113.45 - - [12/Mar/2026:09:03:12 +0100] "GET /.env HTTP/1.1" 200 88 "-" "curl/8.5.0"
 203.0.113.45 - - [12/Mar/2026:09:04:01 +0100] "GET /api/products?id=3%27%20OR%20%271%27=%271 HTTP/1.1" 500 431 "-" "sqlmap/1.8"
 203.0.113.45 - - [12/Mar/2026:09:04:02 +0100] "GET /api/products?id=3%20UNION%20SELECT%20username,password%20FROM%20users HTTP/1.1" 500 431 "-" "sqlmap/1.8"
 198.51.100.77 - - [12/Mar/2026:09:07:20 +0100] "GET /search?q=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1" 200 1893 "-" "Mozilla/5.0 (Windows NT 10.0)"
@@ -405,7 +405,7 @@ const HOSTS = {
 };
 
 const UFW_RULES = [
-  { to: '22/tcp', action: 'ALLOW IN', from: '10.10.0.0/24' },
+  { to: '22/tcp', action: 'ALLOW IN', from: 'Anywhere' },
   { to: '80/tcp', action: 'ALLOW IN', from: 'Anywhere' },
   { to: '443/tcp', action: 'ALLOW IN', from: 'Anywhere' },
   { to: '3306/tcp', action: 'ALLOW IN', from: 'Anywhere' },
@@ -860,7 +860,8 @@ const COMMANDS = {
     const { flags, rest, bad } = parseFlags(args, 'laAhdR1t');
     if (bad) return unsupported(`ls ${bad} is not available here. Try ls, ls -l, ls -a or ls -la.`);
     const targets = rest.length ? rest : ['.'];
-    const blocks = [];
+    const files = [];
+    const dirs = [];
     const errs = [];
     for (const t of targets) {
       const path = resolvePath(m, t);
@@ -870,7 +871,7 @@ const COMMANDS = {
         continue;
       }
       if (!node.d || flags.has('d')) {
-        blocks.push(flags.has('l') ? longList([[t, node]]) : t);
+        files.push([t, node]);
         continue;
       }
       if (!canEnter(m, path, user) || !allowed(node, user, R)) {
@@ -884,8 +885,15 @@ const COMMANDS = {
       let body;
       if (flags.has('l')) body = `total ${entries.length * 4}\n` + longList(entries);
       else body = entries.map((e) => e[0]).join(flags.has('1') ? '\n' : '  ');
-      blocks.push(targets.length > 1 ? `${t}:\n${body}` : body);
+      dirs.push([t, body]);
     }
+    // Like the real ls: file arguments first, listed together and sorted, then each folder.
+    const byName = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    files.sort(byName);
+    dirs.sort(byName);
+    const blocks = [];
+    if (files.length) blocks.push(flags.has('l') ? longList(files) : files.map((f) => f[0]).join(flags.has('1') ? '\n' : '  '));
+    for (const [t, body] of dirs) blocks.push(targets.length > 1 ? (body ? `${t}:\n${body}` : `${t}:`) : body);
     const out = blocks.filter((b) => b !== '').join('\n\n');
     return result(out ? out + '\n' : '', errs.length ? errs.join('\n') + '\n' : '', errs.length ? 2 : 0);
   },
@@ -1121,10 +1129,11 @@ const COMMANDS = {
     return result(out.length ? out.join('\n') + '\n' : '');
   },
   ps({ sh, args }) {
-    const rows = PROCESSES[sh.host];
+    const rows = PROCESSES[sh.host].map((r) => (r[10] === 'ps aux' ? [...r.slice(0, 10), ['ps', ...args].join(' '), r[11]] : r));
     if (!args.length) return result('    PID TTY          TIME CMD\n   1502 pts/0    00:00:00 bash\n   1530 pts/0    00:00:00 ps\n');
     if (args.includes('-ef')) {
-      const lines = rows.map((r) => `${r[0].padEnd(8)} ${String(r[1]).padStart(5)}     1  0 ${r[8]} ${r[6].padEnd(8)} 00:00:0${r[9].length % 9} ${r[10]}`);
+      const clock = (t) => { const [mm, ss] = t.split(':'); return `00:${mm.padStart(2, '0')}:${ss}`; };
+      const lines = rows.map((r) => `${r[0].padEnd(8)} ${String(r[1]).padStart(5)} ${String(r[11]).padStart(5)}  0 ${r[8]} ${r[6].padEnd(8)} ${clock(r[9])} ${r[10]}`);
       return result('UID        PID  PPID  C STIME TTY          TIME CMD\n' + lines.join('\n') + '\n');
     }
     const lines = rows.map((r) => `${r[0].padEnd(8)} ${String(r[1]).padStart(5)} ${r[2].padStart(4)} ${r[3].padStart(4)} ${String(r[4]).padStart(7)} ${String(r[5]).padStart(6)} ${r[6].padEnd(8)} ${r[7].padEnd(4)} ${r[8]} ${r[9].padStart(6)} ${r[10]}`);
@@ -1228,7 +1237,11 @@ Comment:   In a real investigation you would see the internet provider that owns
     if (t.error) return fail(t.error);
     if (t.block) return t.block;
     if (t.ip === HOSTS[sh.host].ip) return fail(`${NOTE}you are already on ${HOSTS[sh.host].name}.`);
-    if (t.ip !== '10.10.0.21') return fail(`analyst@${host}: Permission denied (publickey).`, 255);
+    const user = target.includes('@') ? target.split('@')[0] : 'analyst';
+    if (t.ip !== '10.10.0.21') return fail(`${user}@${host}: Permission denied (publickey).`, 255);
+    if (user !== 'analyst') {
+      return fail(`${user}@${host}: Permission denied (publickey,password).\n${NOTE}only your own account, analyst, has a key on this server. Logging in as anyone else needs their permission in writing.`, 255);
+    }
     sh.stack.push('web01');
     return result(`Welcome to Ubuntu 22.04.4 LTS (GNU/Linux 5.15.0-97-generic x86_64)
 Last login: Thu Mar 12 09:10:11 2026 from 10.10.0.5
@@ -1577,24 +1590,25 @@ function parseUfwRule(words) {
 // Machines in motion: processes, sockets, services, packets
 // ---------------------------------------------------------------------------------------------
 const PROCESSES = {
+  // user, pid, %cpu, %mem, vsz, rss, tty, stat, start, time, command, parent pid
   web01: [
-    ['root', 1, '0.0', '0.3', 167744, 11980, '?', 'Ss', '08:00', '0:02', '/sbin/init'],
-    ['root', 612, '0.0', '0.2', 15432, 9012, '?', 'Ss', '08:00', '0:00', 'sshd: /usr/sbin/sshd -D'],
-    ['root', 640, '0.0', '0.1', 9496, 2808, '?', 'Ss', '08:00', '0:00', '/usr/sbin/cron -f'],
-    ['root', 702, '0.0', '0.1', 55204, 1580, '?', 'Ss', '08:00', '0:00', 'nginx: master process /usr/sbin/nginx'],
-    ['www-data', 703, '0.0', '0.1', 55876, 5420, '?', 'S', '08:00', '0:01', 'nginx: worker process'],
-    ['mysql', 810, '0.3', '9.8', 2412000, 398112, '?', 'Ssl', '08:00', '1:12', '/usr/sbin/mysqld'],
-    ['chidi', 1180, '0.0', '0.4', 25040, 16120, '?', 'S', '08:41', '0:00', 'python3 -m http.server 8080'],
-    ['www-data', 1420, '12.5', '0.1', 7376, 3480, '?', 'S', '09:12', '2:31', '/bin/bash /tmp/.cache/update.sh'],
-    ['emeka', 1295, '0.0', '0.1', 10072, 5004, 'pts/1', 'Ss+', '09:05', '0:00', '-bash'],
-    ['analyst', 1502, '0.0', '0.1', 10072, 5120, 'pts/0', 'Ss', '09:10', '0:00', '-bash'],
-    ['analyst', 1530, '0.0', '0.0', 10876, 3364, 'pts/0', 'R+', '09:15', '0:00', 'ps aux'],
+    ['root', 1, '0.0', '0.3', 167744, 11980, '?', 'Ss', '08:00', '0:02', '/sbin/init', 0],
+    ['root', 612, '0.0', '0.2', 15432, 9012, '?', 'Ss', '08:00', '0:00', 'sshd: /usr/sbin/sshd -D', 1],
+    ['root', 640, '0.0', '0.1', 9496, 2808, '?', 'Ss', '08:00', '0:00', '/usr/sbin/cron -f', 1],
+    ['root', 702, '0.0', '0.1', 55204, 1580, '?', 'Ss', '08:00', '0:00', 'nginx: master process /usr/sbin/nginx', 1],
+    ['www-data', 703, '0.0', '0.1', 55876, 5420, '?', 'S', '08:00', '0:01', 'nginx: worker process', 702],
+    ['mysql', 810, '0.3', '9.8', 2412000, 398112, '?', 'Ssl', '08:00', '1:12', '/usr/sbin/mysqld', 1],
+    ['chidi', 1180, '0.0', '0.4', 25040, 16120, '?', 'S', '08:41', '0:00', 'python3 -m http.server 8080', 1],
+    ['emeka', 1295, '0.0', '0.1', 10072, 5004, 'pts/1', 'Ss+', '09:05', '0:00', '-bash', 612],
+    ['www-data', 1420, '12.5', '0.1', 7376, 3480, '?', 'S', '09:10', '0:43', '/bin/bash /tmp/.cache/update.sh', 640],
+    ['analyst', 1502, '0.0', '0.1', 10072, 5120, 'pts/0', 'Ss', '09:10', '0:00', '-bash', 612],
+    ['analyst', 1530, '0.0', '0.0', 10876, 3364, 'pts/0', 'R+', '09:15', '0:00', 'ps aux', 1502],
   ],
   lab: [
-    ['root', 1, '0.0', '0.2', 167744, 11980, '?', 'Ss', '08:00', '0:01', '/sbin/init'],
-    ['root', 590, '0.0', '0.1', 15432, 9012, '?', 'Ss', '08:00', '0:00', 'sshd: /usr/sbin/sshd -D'],
-    ['analyst', 1502, '0.0', '0.1', 10072, 5120, 'pts/0', 'Ss', '09:00', '0:00', '-bash'],
-    ['analyst', 1530, '0.0', '0.0', 10876, 3364, 'pts/0', 'R+', '09:15', '0:00', 'ps aux'],
+    ['root', 1, '0.0', '0.2', 167744, 11980, '?', 'Ss', '08:00', '0:01', '/sbin/init', 0],
+    ['root', 590, '0.0', '0.1', 15432, 9012, '?', 'Ss', '08:00', '0:00', 'sshd: /usr/sbin/sshd -D', 1],
+    ['analyst', 1502, '0.0', '0.1', 10072, 5120, 'pts/0', 'Ss', '09:00', '0:00', '-bash', 1],
+    ['analyst', 1530, '0.0', '0.0', 10876, 3364, 'pts/0', 'R+', '09:15', '0:00', 'ps aux', 1502],
   ],
 };
 
