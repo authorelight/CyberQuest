@@ -209,3 +209,33 @@ body { background:var(--bg); background-image:radial-gradient(ellipse at 78% 0%,
 .game-solution{margin:1rem 0;border:1px solid var(--rule);border-radius:10px;background:var(--surface-2)}
 .game-solution summary{padding:.8rem 1rem;color:var(--info);font-size:.85rem;font-weight:750;cursor:pointer}
 .game-solution pre{margin:0;border:0;border-top:1px solid var(--rule);border-radius:0 0 10px 10px}
+
+
+/* Cyber Lab challenge runner */
+.game-progress-strip{display:flex;align-items:center;justify-content:space-between;gap:.8rem 1rem;margin:1rem 0;padding:.85rem 1.1rem;border:1px solid var(--rule);border-radius:12px;background:linear-gradient(110deg,var(--surface),var(--surface-2));color:var(--ink-2)}
+.game-progress-strip strong{color:var(--ink);font-size:.9rem}
+.game-progress-strip span{font-size:.82rem;font-weight:750;color:var(--info);font-variant-numeric:tabular-nums}
+.game-completion{margin:1rem 0 1.5rem;border:1px solid rgba(66,214,160,.38);border-radius:15px;background:linear-gradient(135deg,var(--ok-bg),var(--surface));box-shadow:var(--shadow);padding:1.2rem 1.35rem}
+.game-completion[hidden]{display:none}
+.game-completion .dashboard-kicker{margin:0 0 .3rem;color:var(--ok);font-weight:800;letter-spacing:.1em}
+.game-completion h2{margin:.1rem 0 .45rem;color:var(--ink);font-size:1.35rem}
+.game-completion p:last-child{margin:0;color:var(--ink-2);line-height:1.6}
+.game-level{margin:1.35rem 0;padding:clamp(1rem,2.5vw,1.45rem);border:1px solid var(--rule);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
+.game-level-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.65rem}
+.game-level-heading>div{min-width:0}
+.game-level-heading h2{margin:.1rem 0 .2rem;font-size:clamp(1.2rem,2.4vw,1.55rem)}
+.game-level-heading .status-pill{flex:none}
+.game-level>.prose{max-width:48rem;color:var(--ink-2)}
+.game-level>h3{margin:1.25rem 0 .55rem;font-size:1rem}
+.game-command-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.game-command-chips .btn{font-family:var(--font-mono);font-size:.78rem}
+.game-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.85rem 0}
+.game-run-status{margin:.65rem 0;padding:.65rem .85rem;border-left:3px solid var(--info);border-radius:0 9px 9px 0;background:var(--info-bg);color:var(--ink-2);font-size:.86rem;line-height:1.5}
+.game-hints{display:grid;gap:.5rem;margin:.7rem 0}
+.game-hints .prose{max-width:none;padding:.7rem .9rem;border:1px solid rgba(245,196,81,.22);border-radius:9px;background:var(--warn-bg);color:var(--ink-2);font-size:.88rem}
+.game-hints .prose p:last-child{margin-bottom:0}
+.game-solution{margin:1rem 0;border:1px solid var(--rule);border-radius:10px;background:var(--surface-2);overflow:hidden}
+.game-solution summary{padding:.8rem 1rem;color:var(--info);font-size:.85rem;font-weight:750;cursor:pointer}
+.game-solution pre{margin:0;border:0;border-top:1px solid var(--rule);border-radius:0 0 10px 10px}
+.game-level .judge{margin:1rem 0}
+@media(max-width:560px){.game-level-heading{align-items:flex-start;flex-direction:column}.game-progress-strip{align-items:flex-start;flex-direction:column}.game-actions>*{flex:1 1 auto}.game-actions .btn-primary{flex-basis:100%}}
