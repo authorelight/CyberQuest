@@ -9,6 +9,8 @@ import { loadCourseList, loadCourse, loadDoc, flattenLessons, moduleProgress } f
 import { renderMarkdown } from './lib/markdown.js';
 import { getSection } from './lib/doc.js';
 import { searchCurriculum } from './search.js';
+import { allBadgeDefs, evaluateBadges } from './badges.js';
+import { buildWeeklyActivitySeries, summarizeWeeklyActivity, computeDailyGoalProgress } from './lib/study-stats.js';
 
 const app = document.getElementById('app');
 const mainEl = document.createElement('main');
@@ -265,9 +267,40 @@ async function renderRoute() {
       node = renderHome(course);
     } else if (parts[0] === 'progress') {
       const course = await getCourse();
-      node = page('Your learning progress', 'Your progress is stored locally in this browser.');
+      evaluateBadges([course]);
+      const state = store.state;
+      const rank = rankFor(state.xp || 0);
+      const done = Object.keys(state.lessons || {}).length;
+      const series = buildWeeklyActivitySeries(state);
+      const weekly = summarizeWeeklyActivity(series);
+      const goal = computeDailyGoalProgress(state);
+      const defs = allBadgeDefs([course]);
+      const earned = defs.filter(b => state.badges?.[b.id]);
+      node = page('Your learning progress', 'Track your skills, consistency and milestones. Your progress is saved locally in this browser.');
       node.append(link('/', '← Dashboard'));
-      node.append(h('p.lede', store.state.xp + ' XP · ' + rankFor(store.state.xp).name));
+      node.append(h('div.stats-grid',
+        h('div.stat-card', h('strong', state.xp || 0), h('span', 'Experience points')),
+        h('div.stat-card', h('strong', rank.name), h('span', 'Current rank · Level ' + rank.level)),
+        h('div.stat-card', h('strong', state.streak?.count || 0), h('span', 'Current day streak')),
+        h('div.stat-card', h('strong', done), h('span', 'Lessons completed'))
+      ));
+      node.append(h('section.content-panel.progress-insight',
+        h('div.section-heading', h('div', h('h2', 'Weekly learning activity'), h('p', weekly.activeDays + ' active days · ' + weekly.lessons + ' lessons completed this week'))),
+        h('div.week-bars', ...series.map(d => h('div.week-day',
+          h('div.week-bar-track', h('span', { style:{ height:d.heightPct+'%' }, title:d.minutes+' minutes' })),
+          h('strong', d.minutes ? d.minutes+'m' : '—'),
+          h('small', d.weekdayLabel)
+        ))),
+        h('div.daily-goal',
+          h('div.daily-goal-copy', h('strong', 'Today’s study goal'), h('span', goal.studiedMinutes+' of '+goal.goalMinutes+' minutes · '+goal.pct+'%')),
+          h('div.dashboard-progress-track', h('span', { style:'width:'+goal.pct+'%' }))
+        )
+      ));
+      node.append(h('div.section-heading', h('h2', 'Achievements'), h('p', earned.length + ' of ' + defs.length + ' milestones earned')));
+      node.append(h('div.badge-grid', ...(earned.length ? earned.map(b => h('article.achievement-card',
+        h('span.achievement-icon', '✦'), h('div', h('strong', b.title), h('p', b.text))
+      )) : [h('p.search-hint', 'Your first achievement is waiting. Complete a lesson or solve a practice exercise to get started.')]))));
+      node.append(h('div.section-heading', h('h2', 'Module progress'), h('p', 'Continue building your knowledge pathway.')));
       node.append(h('div.card-grid', ...course.modules.map(m => card(m.title, m.summary, '/c/' + course.id + '/' + m.id, progressText(m)))));
     } else if (parts[0] === 'help') {
       node = page('Help & guidance', 'CyberQuest lessons and progress run in your browser. Progress is saved on this device. Use the dashboard to choose a module, then open lessons in sequence.');
