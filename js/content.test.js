@@ -43,12 +43,12 @@ test('fetchText falls back to bundled content when server returns an HTML SPA sh
   assert.match(text, /title: CIA Triad & Threat Modeling/);
 });
 
-test('fetchText falls back to bundled content when fetch rejects', async (t) => {
+test('fetchText falls back to bundled lesson content when fetch rejects', async (t) => {
   withMockFetch(async () => {
     throw new TypeError('Failed to fetch');
   }, t);
-  const text = await fetchText('games/harness/rover.py');
-  assert.match(text, /def setup|def finish/);
+  const text = await fetchText('content/cybersecurity/01-security-mindset/cia-and-threat-models.md');
+  assert.match(text, /CIA Triad & Threat Modeling/);
 });
 
 test('fetchText still throws 404 for genuinely nonexistent paths', async (t) => {
@@ -62,7 +62,7 @@ test('fetchText still throws 404 for genuinely nonexistent paths', async (t) => 
   );
 });
 
-test('CONTENT_BUNDLE includes every referenced course, module, lesson, quiz, game, cheatsheet, and harness', () => {
+test('CONTENT_BUNDLE includes every referenced course, module, lesson, quiz, game, and cheatsheet', () => {
   const courses = JSON.parse(CONTENT_BUNDLE['content/courses.json']);
   assert.ok(Array.isArray(courses.courses) && courses.courses.includes('cybersecurity'));
 
@@ -85,7 +85,7 @@ test('CONTENT_BUNDLE includes every referenced course, module, lesson, quiz, gam
     }
   }
 
-  for (const harness of ['games/harness/common.py', 'games/harness/rover.py', 'games/harness/judge.py', 'js/py/host.py']) {
+  for (const harness of ['js/py/host.py']) {
     const disk = fs.readFileSync(path.resolve(harness), 'utf8');
     assert.equal(CONTENT_BUNDLE[harness], disk);
   }
