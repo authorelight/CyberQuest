@@ -28,9 +28,11 @@ Now run the live Python example below to see how security engineers automate thi
 ```python run
 import hashlib, secrets
 salt = secrets.token_bytes(16)
-dk = hashlib.pbkdf2_hmac("sha256", b"P@ssw0rd!", salt, 100000)
+dk = hashlib.pbkdf2_hmac("sha256", b"P@ssw0rd!", salt, 1000)
 print("Derived key bytes:", len(dk))
 ```
+
+The browser demonstration uses 1,000 rounds to keep the exercise responsive. This is a demonstration setting, not a production recommendation. Real password storage should use a vetted implementation and a suitably high work factor, benchmarked for the application.
 
 %% question q-password-storage-check | choice
 Which defensive principle best applies to **Password Storage (Salted Hashing)**?
