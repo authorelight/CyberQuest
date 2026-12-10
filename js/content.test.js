@@ -58,7 +58,7 @@ test('fetchText still throws 404 for genuinely nonexistent paths', async (t) => 
   );
   await assert.rejects(
     () => fetchText('content/cybersecurity/01-security-mindset/does-not-exist.md'),
-    /404 content\\/cybersecurity\\/01-security-mindset\\/does-not-exist\\.md/
+    /404 content\/cybersecurity\/01-security-mindset\/does-not-exist\.md/
   );
 });
 
