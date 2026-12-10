@@ -43,9 +43,9 @@ jobs:
           npm install --global playwright
           playwright install --with-deps chromium
       - name: Run desktop browser smoke tests
-        run: NODE_PATH="$(npm root -g)" node tools/smoke.mjs
+        run: NODE_PATH="$(npm root -g)" node tools/smoke-games.mjs
       - name: Run mobile browser smoke tests
-        run: NODE_PATH="$(npm root -g)" node tools/smoke.mjs --mobile --fast
+        run: NODE_PATH="$(npm root -g)" node tools/smoke-games.mjs --mobile
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
