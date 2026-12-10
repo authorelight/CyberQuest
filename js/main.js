@@ -53,6 +53,7 @@ function moduleCard(module, courseId) {
   const total = progress.lessonsTotal || 0;
   const done = progress.lessonsDone || 0;
   const complete = !!progress.complete;
+  const lessonPct = total ? Math.round(done / total * 100) : (complete ? 100 : 0);
   const action = complete ? 'Review module' : done ? 'Continue module' : 'Explore module';
   return h('article.card.module-card',
     h('div.module-card-top',
@@ -66,10 +67,10 @@ function moduleCard(module, courseId) {
         role:'progressbar',
         'aria-label':module.title + ' lesson progress',
         'aria-valuemin':'0',
-        'aria-valuemax':String(total),
+        'aria-valuemax':String(Math.max(1,total)),
         'aria-valuenow':String(done)
-      }, h('span', { style:'width:' + (progress.pct || 0) + '%' })),
-      h('p.module-card-meta', complete ? 'All lessons completed' : (progress.pct || 0) + '% complete · ' + Math.max(0,total-done) + ' lessons to go')
+      }, h('span', { style:'width:' + lessonPct + '%' })),
+      h('p.module-card-meta', complete ? 'Module completed' : lessonPct + '% of lessons complete · ' + Math.max(0,total-done) + ' lessons to go')
     ),
     link('/c/' + courseId + '/' + module.id, action + ' →', 'btn ' + (complete ? 'btn-secondary' : 'btn-primary'))
   );
