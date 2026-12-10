@@ -231,13 +231,14 @@ async function renderLesson(course, module, lesson) {
     .map(n => n.type === 'md' ? n.text : n.main).join(' ').trim().split(/\s+/).filter(Boolean).length;
   const readMinutes = lesson.minutes || Math.max(1, Math.ceil(lessonWords / 220));
   const lessonDone = store.isLessonDone(lesson.key);
+  const courseDone = lessons.filter(item => store.isLessonDone(item.lesson.key)).length;
   root.append(h('section.lesson-meta-strip',
     h('span.lesson-position', 'LESSON ' + (at + 1) + ' OF ' + lessons.length),
     h('span', readMinutes + ' min read'),
     h('span.lesson-meta-status', lessonDone ? '✓ Completed' : 'In progress')
   ));
   root.append(h('div.lesson-overall-progress',
-    h('span', { style:'width:' + (lessons.length ? Math.round((at + 1) / lessons.length * 100) : 0) + '%' })
+    h('span', { style:'width:' + (lessons.length ? Math.round(courseDone / lessons.length * 100) : 0) + '%' })
   ));
 
   // Read-aloud uses the browser's built-in speech engine; no audio service or account is required.
@@ -319,7 +320,7 @@ async function renderLesson(course, module, lesson) {
       h('summary', 'On this page · ' + headings.length + ' sections'),
       h('nav', { 'aria-label':'Lesson sections' },
         h('ol', ...headings.map(heading => h('li.lesson-toc-' + heading.tagName.toLowerCase(),
-          h('a', { href:'#' + heading.id }, heading.textContent)
+          h('a', { href:'#' + heading.id, onclick:event => { event.preventDefault(); heading.scrollIntoView({ behavior:'smooth', block:'start' }); } }, heading.textContent)
         )))
       )
     );
