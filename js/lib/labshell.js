@@ -361,6 +361,8 @@ const LOGIN_FAILED = `<!doctype html>
 </body></html>
 `;
 
+const PASSWD_LAB = 'root:x:0:0:root:/root:/bin/bash\nanalyst:x:1000:1000:CyberQuest analyst,,,:/home/analyst:/bin/bash\n';
+
 const PASSWD_WEB01 = `root:x:0:0:root:/root:/bin/bash
 daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
 www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
@@ -450,7 +452,7 @@ function labFs() {
     '/etc/hosts': file('127.0.0.1   localhost\n10.10.0.5   lab-ws\n'),
     '/etc/resolv.conf': file('nameserver 10.10.0.1\nsearch tundemart.internal\n'),
     '/etc/os-release': file(OS_RELEASE),
-    '/etc/passwd': file('root:x:0:0:root:/root:/bin/bash\nanalyst:x:1000:1000:CyberQuest analyst,,,:/home/analyst:/bin/bash\n'),
+    '/etc/passwd': file(PASSWD_LAB),
   });
   return fs;
 }
@@ -976,7 +978,17 @@ const COMMANDS = {
   },
   whoami: ({ user }) => result(user.name + '\n'),
   groups: ({ user }) => result(user.groups.join(' ') + '\n'),
-  id({ sh, user }) {
+  id({ sh, user, args }) {
+    const name = args.find((a) => !a.startsWith('-'));
+    if (name && name !== user.name) {
+      const row = (sh.host === 'web01' ? PASSWD_WEB01 : PASSWD_LAB).split('\n').find((l) => l.startsWith(name + ':'));
+      if (!row) return fail(`id: '${name}': no such user`);
+      const [, , uid, gid] = row.split(':');
+      const groups = (sh.host === 'web01' ? GROUP_WEB01 : 'root:x:0:\nanalyst:x:1000:\n').split('\n').filter(Boolean).map((l) => l.split(':'));
+      const primary = (groups.find((g) => g[2] === gid) || [name])[0];
+      const extra = groups.filter((g) => g[2] !== gid && (g[3] || '').split(',').includes(name)).map((g) => `${g[2]}(${g[0]})`);
+      return result(`uid=${uid}(${name}) gid=${gid}(${primary}) groups=${[`${gid}(${primary})`, ...extra].join(',')}\n`);
+    }
     if (user.root) return result('uid=0(root) gid=0(root) groups=0(root)\n');
     const h = HOSTS[sh.host];
     const extra = h.groups.includes('adm') ? ',4(adm)' : '';
