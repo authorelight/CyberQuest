@@ -118,14 +118,31 @@ const NOTES_TXT = `Day 1 notes
 09:20 next: check my own machine's network settings
 `;
 
-const CT_SEARCH = `Certificate transparency search: tundemart.example
-logged      common name                    issuer
-2024-02-01  tundemart.example              Let's Encrypt R3
-2024-02-01  www.tundemart.example          Let's Encrypt R3
-2024-06-18  mail.tundemart.example         Let's Encrypt R3
-2024-11-03  vpn.tundemart.example          Let's Encrypt R10
-2025-01-20  staging-old.tundemart.example  Let's Encrypt R10
-2026-02-01  tundemart.example              Let's Encrypt R11
+const CT_SEARCH = `Certificate transparency search: tundemart.example and its subdomains
+Saved 12 March 2026 09:00 WAT. Certificates logged in the last 14 months, newest first.
+logged      expires     names                                    issuer
+2026-02-01  2026-05-02  tundemart.example,www.tundemart.example  Let's Encrypt R11
+2026-01-17  2026-04-17  mail.tundemart.example                   Let's Encrypt R11
+2026-01-02  2026-04-02  vpn.tundemart.example                    Let's Encrypt R10
+2025-12-03  2026-03-03  tundemart.example,www.tundemart.example  Let's Encrypt R10
+2025-11-18  2026-02-16  mail.tundemart.example                   Let's Encrypt R10
+2025-11-03  2026-02-01  vpn.tundemart.example                    Let's Encrypt R11
+2025-10-04  2026-01-02  tundemart.example,www.tundemart.example  Let's Encrypt R11
+2025-09-19  2025-12-18  mail.tundemart.example                   Let's Encrypt R11
+2025-09-04  2025-12-03  vpn.tundemart.example                    Let's Encrypt R10
+2025-08-05  2025-11-03  tundemart.example,www.tundemart.example  Let's Encrypt R10
+2025-07-21  2025-10-19  mail.tundemart.example                   Let's Encrypt R10
+2025-07-06  2025-10-04  vpn.tundemart.example                    Let's Encrypt R11
+2025-06-06  2025-09-04  tundemart.example,www.tundemart.example  Let's Encrypt R11
+2025-05-22  2025-08-20  mail.tundemart.example                   Let's Encrypt R11
+2025-05-07  2025-08-05  vpn.tundemart.example                    Let's Encrypt R10
+2025-04-07  2025-07-06  tundemart.example,www.tundemart.example  Let's Encrypt R10
+2025-03-23  2025-06-21  mail.tundemart.example                   Let's Encrypt R10
+2025-03-14  2025-06-12  test.tundemart.example                   Let's Encrypt R11
+2025-03-08  2025-06-06  vpn.tundemart.example                    Let's Encrypt R11
+2025-02-06  2025-05-07  tundemart.example,www.tundemart.example  Let's Encrypt R11
+2025-01-22  2025-04-22  mail.tundemart.example                   Let's Encrypt R10
+2025-01-20  2025-04-20  staging-old.tundemart.example            Let's Encrypt R10
 `;
 
 const SMS_TXT = `From: TundeMart-IT
@@ -1331,12 +1348,36 @@ lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
   },
   dig: digCmd,
   nslookup({ args }) {
-    const name = args.find((a) => !a.startsWith('-'));
-    if (!name) return fail('Usage: nslookup NAME');
-    const rec = DNS[name.replace(/\.$/, '')];
+    let type = 'A';
+    const names = [];
+    for (const a of args) {
+      const t = /^-(?:type|query|q)=(\w+)$/i.exec(a);
+      if (t) type = t[1].toUpperCase();
+      else if (a.startsWith('-')) return unsupported(`nslookup ${a} is not available here. Try nslookup NAME or nslookup -type=MX NAME (also NS, TXT).`);
+      else names.push(a);
+    }
+    const name = names[0];
+    if (!name) return fail('Usage: nslookup [-type=MX|NS|TXT] NAME');
     const head = 'Server:\t\t10.10.0.1\nAddress:\t10.10.0.1#53\n\n';
-    if (!rec || !rec.A) return result(head + `** server can't find ${name}: NXDOMAIN\n`, '', 1);
-    return result(head + rec.A.map((ip) => `Name:\t${name}\nAddress: ${ip}`).join('\n') + '\n');
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(name)) {
+      const arpa = name.split('.').reverse().join('.') + '.in-addr.arpa';
+      if (!PTR[name]) return result(head + `** server can't find ${arpa}: NXDOMAIN\n`, '', 1);
+      return result(head + `${arpa}\tname = ${PTR[name]}\n`);
+    }
+    const clean = name.replace(/\.$/, '');
+    const rec = DNS[clean];
+    if (!rec) return result(head + `** server can't find ${clean}: NXDOMAIN\n`, '', 1);
+    const nonAuth = clean.endsWith('.internal') || !clean.includes('.') ? '' : 'Non-authoritative answer:\n';
+    const answers = rec[type] || [];
+    if (!answers.length) return result(head + nonAuth + `*** Can't find ${clean}: No answer\n`);
+    const show = {
+      A: (v) => `Name:\t${clean}\nAddress: ${v}`,
+      MX: (v) => `${clean}\tmail exchanger = ${v}`,
+      NS: (v) => `${clean}\tnameserver = ${v}`,
+      TXT: (v) => `${clean}\ttext = ${v}`,
+    }[type];
+    if (!show) return unsupported(`nslookup -type=${type} is not available here. Try A, MX, NS or TXT.`);
+    return result(head + nonAuth + answers.map(show).join('\n') + '\n');
   },
   host({ args }) {
     const t = args.indexOf('-t');
@@ -1894,11 +1935,27 @@ function digCmd({ args }) {
   let short = false;
   let reverse = null;
   const rest = [];
+  let server = null;
+  let axfr = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '+short') short = true;
     else if (args[i] === '-x') reverse = args[++i];
     else if (args[i].startsWith('+')) continue;
+    else if (args[i].startsWith('@')) server = args[i].slice(1);
+    else if (/^axfr$/i.test(args[i])) axfr = true;
+    else if (args[i] === '-t' && /^axfr$/i.test(args[i + 1] || '')) (axfr = true), i++;
     else rest.push(args[i]);
+  }
+  if (axfr) {
+    const zone = rest[0];
+    if (!zone) return fail('Usage: dig axfr ZONE');
+    return result(
+      `; <<>> DiG 9.18.28 <<>> axfr ${zone}${server ? ' @' + server : ''}\n;; global options: +cmd\n; Transfer failed.\n` +
+      `${NOTE}a zone transfer (AXFR) asks a DNS server for every record in a zone at once. Well-run servers refuse strangers, as this one did, so finding names takes other routes: certificate transparency logs, search engines and educated guesses.\n`
+    );
+  }
+  if (server && !['10.10.0.1', 'gw', 'gw.tundemart.internal'].includes(server)) {
+    return unsupported(`this lab answers every DNS question through the router's resolver, 10.10.0.1. Leave out @${server}.`);
   }
   let name = rest[0];
   let type = (rest[1] || 'A').toUpperCase();
@@ -2140,6 +2197,52 @@ function decodeQuery(q) {
 
 const htmlEscape = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 
+// The public website, as any customer sees it. It leaks what real small-business sites often do:
+// staff names and roles, the email address format and the technology stack (OSINT, Module 7).
+const PUBLIC_PAGES = {
+  '/': `<!doctype html>
+<html><head><title>TundeMart | Fresh groceries delivered across Lagos</title></head>
+<body>
+<h1>TundeMart</h1>
+<p>Rice, beans, garri and more, delivered across Lagos since 2019.</p>
+<p><a href="/about">About us</a> | <a href="/careers">Careers</a> | <a href="/contact">Contact</a></p>
+<p>Staff: <a href="https://mail.tundemart.example/">webmail</a> | <a href="https://vpn.tundemart.example/">work from home</a></p>
+</body></html>
+`,
+  '/about': `<!doctype html>
+<html><head><title>About TundeMart</title></head>
+<body>
+<h1>About us</h1>
+<p>Tunde Bakare started TundeMart as a market stall in Yaba in 2019. Today we deliver groceries to homes all over Lagos.</p>
+<h2>Meet the team</h2>
+<ul>
+<li>Tunde Bakare, founder and managing director</li>
+<li>Zainab Yusuf, operations manager</li>
+<li>Chidi Okafor, IT and website. Chidi built our online shop himself!</li>
+</ul>
+</body></html>
+`,
+  '/careers': `<!doctype html>
+<html><head><title>Careers at TundeMart</title></head>
+<body>
+<h1>Join our team</h1>
+<h2>Junior web developer (posted 2 March 2026)</h2>
+<p>Help Chidi run our online shop. You will work with Python 3.10 and Flask, MySQL 8 and nginx 1.18 on Ubuntu 22.04 servers.</p>
+<p>A plus: experience moving our old staging server to a new home, and looking after our staff VPN.</p>
+<p>Apply to careers@tundemart.example with your CV.</p>
+</body></html>
+`,
+  '/contact': `<!doctype html>
+<html><head><title>Contact TundeMart</title></head>
+<body>
+<h1>Contact us</h1>
+<p>Orders and deliveries: hello@tundemart.example</p>
+<p>Problems with the website: chidi@tundemart.example</p>
+<p>Office: Yaba, Lagos. Open Monday to Saturday, 8:00 to 18:00.</p>
+</body></html>
+`,
+};
+
 function httpResponse(sh, t, u, method, reqHeaders = []) {
   const date = ['Date', 'Thu, 12 Mar 2026 08:15:42 GMT'];
   const mk = (status, reason, headers, body) => {
@@ -2152,7 +2255,10 @@ function httpResponse(sh, t, u, method, reqHeaders = []) {
   const q = decodeQuery(u.query);
   if (t.public) {
     if (u.scheme === 'http') return mk(301, 'Moved Permanently', [['Server', 'nginx'], ['Content-Type', 'text/html'], ['Location', `https://${u.host}${u.path}`]], '<html><body>301 Moved Permanently</body></html>\n');
-    return mk(200, 'OK', [['Server', 'nginx'], ['Content-Type', 'text/html; charset=utf-8'], ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'], ['X-Content-Type-Options', 'nosniff']], '<!doctype html>\n<html><head><title>TundeMart</title></head><body><h1>TundeMart</h1><p>Shop online at our new site.</p></body></html>\n');
+    const headers = [['Server', 'nginx'], ['Content-Type', 'text/html; charset=utf-8'], ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'], ['X-Content-Type-Options', 'nosniff']];
+    const page = PUBLIC_PAGES[u.path.replace(/\/+$/, '') || '/'];
+    if (!page) return mk(404, 'Not Found', headers, '<html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1></body></html>\n');
+    return mk(200, 'OK', headers, page);
   }
   if (ip === '10.10.0.21' && u.port === 8080) {
     const simple = [['Server', 'SimpleHTTP/0.6 Python/3.10.12'], ['Content-Type', 'text/html; charset=utf-8']];
@@ -2394,4 +2500,4 @@ function sha256Bytes(bytes) {
 }
 
 /** The lab's data files, so lessons can hand the same evidence to Python with %% file blocks. */
-export const LAB_FILES = { 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };
+export const LAB_FILES = { 'scope.txt': SCOPE_TXT, 'roe.txt': ROE_TXT, 'ct-search.txt': CT_SEARCH, 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };
