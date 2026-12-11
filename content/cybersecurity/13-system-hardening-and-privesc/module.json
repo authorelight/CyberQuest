@@ -1,43 +1,44 @@
 {
-  "title": "System Hardening & Least Privilege",
-  "summary": "Reduce host risk through least privilege, SSH hardening, service hygiene, and configuration baselines.",
+  "title": "System Hardening and Least Privilege",
+  "summary": "Answer Tunde's question, how far someone could get from one account, and plan the fixes: close the roads to root, move SSH to keys without locking anyone out, shut forgotten services and risky scheduled jobs, patch safely, and keep a baseline that shows when anything drifts back.",
   "line": "operations",
   "level": "advanced",
   "outcomes": [
-    "Apply the Principle of Least Privilege to users, sudo rules, and services",
-    "Audit SSH daemon configurations against hardened baselines",
-    "Identify risky SUID binaries and writable scheduled tasks (cron)",
-    "Verify host compliance automatically with Python"
+    "List every road to root on a Linux server: accounts that can log in, the sudo group and rules, SUID programs and writable things root runs",
+    "Explain how SSH key logins work, work out a key's fingerprint, and change SSH settings without locking anyone out",
+    "Close doors at the source: stop forgotten services, bind local ones to `127.0.0.1`, and make scheduled jobs safe",
+    "Patch in a cycle, from staging to restart and check, and explain why running programs keep old code",
+    "Record a baseline, with hashes for important files, and report drift with Python"
   ],
   "lessons": [
     {
       "id": "least-privilege",
-      "title": "Principle of Least Privilege",
-      "summary": "Grant every user and service only the minimum access needed for its job.",
-      "minutes": 15
+      "title": "Least Privilege: Who Can Become Root?",
+      "summary": "List every road to root on web01: accounts that can log in, sudo, SUID programs such as logviewer, and the checks that prove each fix.",
+      "minutes": 26
     },
     {
       "id": "hardening-linux-baselines",
-      "title": "Hardening SSH & Linux Baselines",
-      "summary": "Disable root SSH login and password authentication in favor of SSH keys.",
-      "minutes": 18
+      "title": "Locking the Front Door: SSH Keys and Safe Changes",
+      "summary": "See who logs in with a password, how key logins and fingerprints work, and how to change SSH settings without locking anyone out.",
+      "minutes": 25
     },
     {
       "id": "service-and-cron-hygiene",
-      "title": "Service & Cron Hygiene",
-      "summary": "Ensure scheduled root jobs never execute world-writable scripts.",
-      "minutes": 15
+      "title": "Fewer Doors: Services, Cron and Permissions",
+      "summary": "Close the doors nobody needs at their source: the forgotten web server, a database listening everywhere, and scheduled jobs anyone can change.",
+      "minutes": 25
     },
     {
       "id": "patch-management",
-      "title": "Patch Management & Baselines",
-      "summary": "Compare installed package versions against minimum patched versions.",
-      "minutes": 15
+      "title": "Patching Without Breaking the Shop",
+      "summary": "Patch in a safe cycle, restart what still runs old code, check the result, and keep a baseline that catches drift.",
+      "minutes": 24
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Baseline Verifier",
-  "gameSummary": "Audit SSH configs, sudo policies, and host baselines in Python.",
+  "gameSummary": "Read permission letters, turn them into the numbers chmod uses, plan a patch run, find who could become root, work out which SSH settings really apply, report open doors and risky jobs, and finish with the weekly check against a baseline.",
   "cheatsheet": "cheatsheet.md"
 }
