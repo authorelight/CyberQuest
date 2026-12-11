@@ -60,6 +60,47 @@ const ADMIN_LOG = `10.10.0.12 - - [04/Mar/2026:13:58:02 +0100] "GET /login HTTP/
 10.10.0.12 - - [04/Mar/2026:15:20:13 +0100] "GET /admin/products HTTP/1.1" 200 8840 "https://shop.tundemart.internal/admin/products" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
 `;
 
+// Saturday 7 March: a summary of the shop's web traffic in 10-minute windows, and a sample of
+// the web log. 203.0.113.52 (in the intel bulletin) runs a path-guessing scan from 08:12:30 to 09:38:29.
+const WEB_0307_CSV = `time,requests,sources,top_src,top_requests,ok,not_found,failed
+07:30,412,58,198.51.100.140,14,405,7,0
+07:40,446,61,198.51.100.31,15,438,8,0
+07:50,489,64,198.51.100.152,17,480,9,0
+08:00,531,69,198.51.100.9,16,521,10,0
+08:10,13184,71,203.0.113.52,12600,402,6558,6224
+08:20,17402,66,203.0.113.52,16800,214,7397,9791
+08:30,17398,63,203.0.113.52,16800,199,7396,9803
+08:40,17391,60,203.0.113.52,16800,187,7398,9806
+08:50,17377,58,203.0.113.52,16800,176,7395,9806
+09:00,17389,61,203.0.113.52,16800,181,7397,9811
+09:10,17462,72,203.0.113.52,16800,240,7398,9824
+09:20,17401,64,203.0.113.52,16800,198,7397,9806
+09:30,14920,66,203.0.113.52,14280,236,6575,8109
+09:40,702,84,198.51.100.140,19,690,12,0
+09:50,688,86,198.51.100.31,18,677,11,0
+10:00,655,81,198.51.100.9,17,645,10,0
+`;
+
+const ACCESS_0307_LOG = `198.51.100.140 - - [07/Mar/2026:08:05:12 +0100] "GET /products?category=rice HTTP/1.1" 200 7340 "-" "Mozilla/5.0 (Android 14)"
+198.51.100.140 - - [07/Mar/2026:08:05:40 +0100] "POST /cart/add HTTP/1.1" 302 0 "-" "Mozilla/5.0 (Android 14)"
+203.0.113.52 - - [07/Mar/2026:08:12:30 +0100] "GET /admin HTTP/1.1" 403 162 "-" "python-requests/2.31.0"
+203.0.113.52 - - [07/Mar/2026:08:12:30 +0100] "GET /admin.php HTTP/1.1" 404 1520 "-" "python-requests/2.31.0"
+203.0.113.52 - - [07/Mar/2026:08:12:30 +0100] "GET /administrator/ HTTP/1.1" 404 1520 "-" "python-requests/2.31.0"
+203.0.113.52 - - [07/Mar/2026:08:12:31 +0100] "GET /backup HTTP/1.1" 404 1520 "-" "python-requests/2.31.0"
+198.51.100.31 - - [07/Mar/2026:08:12:31 +0100] "GET / HTTP/1.1" 200 5120 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X)"
+203.0.113.52 - - [07/Mar/2026:08:21:07 +0100] "GET /backup.zip HTTP/1.1" 504 176 "-" "python-requests/2.31.0"
+203.0.113.52 - - [07/Mar/2026:08:21:07 +0100] "GET /backup.tar.gz HTTP/1.1" 404 1520 "-" "python-requests/2.31.0"
+198.51.100.31 - - [07/Mar/2026:08:21:07 +0100] "GET /products?category=oil HTTP/1.1" 504 176 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X)"
+203.0.113.52 - - [07/Mar/2026:08:21:08 +0100] "GET /.env HTTP/1.1" 502 166 "-" "python-requests/2.31.0"
+203.0.113.52 - - [07/Mar/2026:08:21:08 +0100] "GET /.git/config HTTP/1.1" 404 1520 "-" "python-requests/2.31.0"
+198.51.100.152 - - [07/Mar/2026:08:21:08 +0100] "GET /products?category=rice HTTP/1.1" 200 7340 "-" "Mozilla/5.0 (Android 13)"
+203.0.113.52 - - [07/Mar/2026:08:21:08 +0100] "GET /wp-login.php HTTP/1.1" 504 176 "-" "python-requests/2.31.0"
+198.51.100.152 - - [07/Mar/2026:08:21:09 +0100] "POST /cart/add HTTP/1.1" 502 166 "-" "Mozilla/5.0 (Android 13)"
+203.0.113.52 - - [07/Mar/2026:08:21:09 +0100] "GET /config.php.bak HTTP/1.1" 404 1520 "-" "python-requests/2.31.0"
+203.0.113.52 - - [07/Mar/2026:09:38:29 +0100] "GET /zz_old HTTP/1.1" 404 1520 "-" "python-requests/2.31.0"
+198.51.100.9 - - [07/Mar/2026:09:41:02 +0100] "GET /products?category=rice HTTP/1.1" 200 7340 "-" "Mozilla/5.0 (Android 14)"
+`;
+
 const ORDERS_LOG = `2026-03-01 21:02:17 view_order user=3388 order=10471 owner=3388 status=200 ip=198.51.100.140
 2026-03-01 21:15:40 view_order user=9 order=10474 owner=4102 status=200 ip=10.10.0.14
 2026-03-01 21:15:52 view_order user=9 order=10475 owner=2210 status=200 ip=10.10.0.14
@@ -510,6 +551,8 @@ function labFs() {
     '/home/analyst/evidence/access.log': file(ACCESS_LOG, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/admin-2026-03-04.log': file(ADMIN_LOG, 0o640, 'analyst', 'analyst', 'Mar  5 10:12'),
     '/home/analyst/evidence/orders-api.log': file(ORDERS_LOG, 0o640, 'analyst', 'analyst', 'Mar  2 11:40'),
+    '/home/analyst/evidence/web-0307.csv': file(WEB_0307_CSV, 0o640, 'analyst', 'analyst', 'Mar  7 10:20'),
+    '/home/analyst/evidence/access-0307.log': file(ACCESS_0307_LOG, 0o640, 'analyst', 'analyst', 'Mar  7 10:20'),
     '/home/analyst/evidence/alerts.json': file(ALERTS_JSON, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/flows.csv': file(FLOWS_CSV, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/inventory.csv': file(INVENTORY_CSV, 0o640, 'analyst', 'analyst', 'Mar 11 11:02'),
@@ -705,7 +748,7 @@ const MAN = {
   ssh: 'log in to another machine: ssh web01',
   tcpdump: 'watch network packets (needs sudo): sudo tcpdump -n -c 5',
   sudo: 'run one command as the administrator, if you are allowed: sudo -l lists what you may run',
-  ufw: 'the firewall (needs sudo): sudo ufw status verbose',
+  ufw: 'the firewall (needs sudo): sudo ufw status verbose, or sudo ufw status numbered to see the order rules are checked in',
   apt: 'software packages: apt list --upgradable',
   crontab: 'scheduled jobs: crontab -l',
   man: 'show help for a command: man grep',
@@ -1574,36 +1617,60 @@ User analyst may run the following commands on ${h.name}:
   ufw({ m, args, asRoot }) {
     if (!asRoot) return fail('ERROR: You need to be root to run this script');
     const sub = args[0];
+    const VERBS = { allow: 'ALLOW', deny: 'DENY', limit: 'LIMIT' };
+    if (!m.ufwDefaults) m.ufwDefaults = { incoming: 'deny', outgoing: 'allow', routed: 'disabled' };
     if (sub === 'status') {
-      const verbose = args[1] === 'verbose';
-      const head = verbose ? 'Status: active\nLogging: on (low)\nDefault: deny (incoming), allow (outgoing), disabled (routed)\nNew profiles: skip\n\n' : 'Status: active\n\n';
-      const rows = m.ufw.map((r) => `${r.to.padEnd(27)}${r.action.padEnd(12)}${r.from}`);
-      return result(head + 'To                         Action      From\n--                         ------      ----\n' + rows.join('\n') + '\n');
+      const mode = args[1];
+      if (mode && mode !== 'verbose' && mode !== 'numbered') return unsupported('this lab understands ufw status, ufw status verbose and ufw status numbered.');
+      const d = m.ufwDefaults;
+      const head = mode === 'verbose' ? `Status: active\nLogging: on (low)\nDefault: ${d.incoming} (incoming), ${d.outgoing} (outgoing), ${d.routed} (routed)\nNew profiles: skip\n\n` : 'Status: active\n\n';
+      const pad = mode === 'numbered' ? '     ' : '';
+      const rows = m.ufw.map((r, i) => `${mode === 'numbered' ? `[${String(i + 1).padStart(2)}] ` : ''}${r.to.padEnd(27)}${r.action.padEnd(12)}${r.from}`);
+      return result(head + `${pad}To                         Action      From\n${pad}--                         ------      ----\n` + rows.join('\n') + '\n');
     }
-    if (sub === 'allow' || sub === 'deny') {
-      const rule = parseUfwRule(args.slice(1));
-      if (!rule) return unsupported('this lab understands rules such as: sudo ufw deny 3306/tcp, or sudo ufw allow from 10.10.0.0/24 to any port 22 proto tcp.');
-      const action = sub === 'allow' ? 'ALLOW IN' : 'DENY IN';
-      const existing = m.ufw.find((r) => r.to === rule.to && r.from === rule.from);
+    if (sub === 'default') {
+      const policy = args[1];
+      const dir = args[2] || 'incoming';
+      if (!['allow', 'deny', 'reject'].includes(policy) || !['incoming', 'outgoing'].includes(dir) || args.length > 3) return unsupported('this lab understands ufw default deny incoming and ufw default deny outgoing (or allow).');
+      m.ufwDefaults[dir] = policy;
+      return result(`Default ${dir} policy changed to '${policy}'\n(be sure to update your rules accordingly)\n`);
+    }
+    let position = 0;
+    let words = args;
+    if (sub === 'insert') {
+      position = Number(args[1]);
+      if (!/^\d+$/.test(args[1] || '') || position < 1 || position > m.ufw.length) return fail(`ERROR: Invalid position '${args[1] || ''}'`);
+      words = args.slice(2);
+      if (!VERBS[words[0]]) return unsupported('use insert with a rule, for example: sudo ufw insert 1 deny from 203.0.113.52');
+    }
+    if (VERBS[words[0]]) {
+      const rule = parseUfwRule(words.slice(1));
+      if (!rule) return unsupported('this lab understands rules such as: sudo ufw deny 3306/tcp, sudo ufw limit 22/tcp, sudo ufw deny from 203.0.113.52, sudo ufw allow from 10.10.0.0/24 to any port 22 proto tcp, or sudo ufw allow out to 10.10.0.1 port 53.');
+      const action = `${VERBS[words[0]]} ${rule.dir}`;
+      const existing = m.ufw.find((r) => r.to === rule.to && r.from === rule.from && r.action.endsWith(rule.dir));
       if (existing) {
-        if (existing.action === action) return result('Skipping adding existing rule\n');
+        if (existing.action === action) return result(position ? 'Skipping inserting existing rule\n' : 'Skipping adding existing rule\n');
         existing.action = action;
         return result('Rule updated\n');
       }
-      m.ufw.push({ ...rule, action });
+      const entry = { to: rule.to, from: rule.from, action };
+      if (position) {
+        m.ufw.splice(position - 1, 0, entry);
+        return result('Rule inserted\n');
+      }
+      m.ufw.push(entry);
       return result('Rule added\n');
     }
     if (sub === 'delete') {
       const verb = args[1];
       const rule = parseUfwRule(args.slice(2));
-      if (!rule || !['allow', 'deny'].includes(verb)) return unsupported('use the same words as the rule, for example: sudo ufw delete allow 8080/tcp');
-      const action = verb === 'allow' ? 'ALLOW IN' : 'DENY IN';
-      const i = m.ufw.findIndex((r) => r.to === rule.to && r.from === rule.from && r.action === action);
+      if (!rule || !VERBS[verb]) return unsupported('use the same words as the rule, for example: sudo ufw delete allow 8080/tcp');
+      const i = m.ufw.findIndex((r) => r.to === rule.to && r.from === rule.from && r.action === `${VERBS[verb]} ${rule.dir}`);
       if (i < 0) return result('Could not delete non-existent rule\n');
       m.ufw.splice(i, 1);
       return result('Rule deleted\n');
     }
-    return unsupported('this lab understands ufw status, ufw status verbose, ufw allow, ufw deny and ufw delete.');
+    return unsupported('this lab understands ufw status, ufw default, ufw allow, ufw deny, ufw limit, ufw insert and ufw delete.');
   },
   tcpdump({ asRoot, args }) {
     if (!asRoot) return fail('tcpdump: eth0: You don\'t have permission to capture on that device\n(socket: Operation not permitted)');
@@ -1867,15 +1934,24 @@ function applyMode(mode, arg) {
 }
 
 function parseUfwRule(words) {
+  const source = (x) => (x === 'any' ? 'Anywhere' : /^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/.test(x) ? x : null);
+  if (words[0] === 'out') {
+    const mm = /^to (\S+)(?: port (\d+)(?: proto (tcp|udp))?)?$/.exec(words.slice(1).join(' '));
+    if (!mm || !source(mm[1])) return null;
+    return { to: mm[2] ? `${source(mm[1])} ${mm[2]}${mm[3] ? '/' + mm[3] : ''}` : source(mm[1]), from: 'Anywhere', dir: 'OUT' };
+  }
+  if (words[0] === 'in') words = words.slice(1);
   if (words.length === 1) {
     const mm = /^(\d+)(?:\/(tcp|udp))?$/.exec(words[0]);
     if (!mm) return null;
-    return { to: mm[1] + '/' + (mm[2] || 'tcp'), from: 'Anywhere' };
+    return { to: mm[1] + '/' + (mm[2] || 'tcp'), from: 'Anywhere', dir: 'IN' };
   }
   const s = words.join(' ');
-  const mm = /^from (\S+) to any port (\d+)(?: proto (tcp|udp))?$/.exec(s);
-  if (!mm) return null;
-  return { to: mm[2] + '/' + (mm[3] || 'tcp'), from: mm[1] === 'any' ? 'Anywhere' : mm[1] };
+  let mm = /^from (\S+)(?: to any)?$/.exec(s);
+  if (mm) return source(mm[1]) ? { to: 'Anywhere', from: source(mm[1]), dir: 'IN' } : null;
+  mm = /^from (\S+) to any port (\d+)(?: proto (tcp|udp))?$/.exec(s);
+  if (!mm || !source(mm[1])) return null;
+  return { to: mm[2] + '/' + (mm[3] || 'tcp'), from: source(mm[1]), dir: 'IN' };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2625,4 +2701,4 @@ function sha256Bytes(bytes) {
 }
 
 /** The lab's data files, so lessons can hand the same evidence to Python with %% file blocks. */
-export const LAB_FILES = { 'scope.txt': SCOPE_TXT, 'roe.txt': ROE_TXT, 'ct-search.txt': CT_SEARCH, 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'admin-2026-03-04.log': ADMIN_LOG, 'orders-api.log': ORDERS_LOG, 'test-accounts.txt': TEST_ACCOUNTS, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };
+export const LAB_FILES = { 'web-0307.csv': WEB_0307_CSV, 'access-0307.log': ACCESS_0307_LOG, 'scope.txt': SCOPE_TXT, 'roe.txt': ROE_TXT, 'ct-search.txt': CT_SEARCH, 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'admin-2026-03-04.log': ADMIN_LOG, 'orders-api.log': ORDERS_LOG, 'test-accounts.txt': TEST_ACCOUNTS, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };
