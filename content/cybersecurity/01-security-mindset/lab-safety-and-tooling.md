@@ -1,7 +1,7 @@
 ---
 title: "Working Safely: Method, Notes and Tools"
 ---
-Monday, 08:55. The testing window opens at 09:00, and Amara is already typing.
+Thursday 12 March, 08:55. The testing window opens at 09:00, and Amara is already typing.
 
 "I'll scan the whole network first and see what turns up," she says.
 

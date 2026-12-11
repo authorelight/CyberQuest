@@ -2,7 +2,7 @@
 title: Scope Guard
 engine: judge
 ---
-Welcome to **Scope Guard**. TundeMart's assessment starts on Monday, and Zainab wants every action you take to pass through checks you wrote yourself. Each level asks for one small Python check, from a permission switch to a full gate that applies every rule of engagement. Your program is run against several tests, some of them hidden, so it has to work in general, not only for the examples.
+Welcome to **Scope Guard**. TundeMart's assessment starts on Thursday 12 March, and Zainab wants every action you take to pass through checks you wrote yourself. Each level asks for one small Python check, from a permission switch to a full gate that applies every rule of engagement. Your program is run against several tests, some of them hidden, so it has to work in general, not only for the examples.
 
 %% level l1 | Permission first
 Before anything else: is there a signed permission letter? Your program reads one line, `yes` or `no`. Print `GO` when it is `yes`, and `STOP` for anything else.
