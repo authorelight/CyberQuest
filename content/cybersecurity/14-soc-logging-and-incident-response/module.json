@@ -1,43 +1,44 @@
 {
-  "title": "SOC Logging & Incident Response",
-  "summary": "Correlate centralized telemetry, triage alerts calmly, map adversary behavior to high-level lifecycle stages, and run clean incident response.",
+  "title": "SOC Logging and Incident Response",
+  "summary": "Respond to Thursday's intrusion as it happens: triage the alerts and warn the right person, build one timeline from every log, read the attack stage by stage with MITRE ATT&CK, then contain it, clean up, recover, weigh the 72-hour breach notice and learn without blame.",
   "line": "operations",
   "level": "advanced",
   "outcomes": [
-    "Correlate timestamped events across web and authentication logs",
-    "Triage alerts into true positives, benign positives, and false positives",
-    "Map observed events to incident lifecycle phases",
-    "Follow the NIST incident response cycle: Prepare, Detect, Contain, Eradicate, Recover"
+    "Triage alerts by asking whether each is real, harmful, successful and connected, and escalate with facts and times",
+    "Convert log times to ISO 8601 in UTC and merge several records into one timeline, noting what it cannot show",
+    "Map an attack to kill-chain stages and MITRE ATT&CK tactics and techniques, and turn the gaps into questions",
+    "Collect evidence in order of volatility, then contain, eradicate and recover in a safe order",
+    "Run a blameless post-incident review whose actions have owners and dates"
   ],
   "lessons": [
     {
-      "id": "centralized-logging-siem",
-      "title": "Centralized Logging & SIEM",
-      "summary": "Ship logs off hosts in UTC ISO-8601 format so timelines stay trustworthy.",
-      "minutes": 18
+      "id": "alert-triage",
+      "title": "Which Alert First? Triage and Escalation",
+      "summary": "Spot the intruder, decide which alerts matter, check what worked, warn Zainab with facts and block both addresses.",
+      "minutes": 27
     },
     {
-      "id": "alert-triage",
-      "title": "Alert Triage & False Positives",
-      "summary": "Separate real compromises from noisy scanners using correlation.",
-      "minutes": 18
+      "id": "centralized-logging-siem",
+      "title": "One Clock, One Place: Building the Timeline",
+      "summary": "Convert every log's time to UTC, merge them into one timeline, and see why logs must leave the server.",
+      "minutes": 26
     },
     {
       "id": "attack-lifecycle",
-      "title": "High-Level Attack Lifecycle",
-      "summary": "Recognize Initial Access, Execution, Persistence, and Exfiltration.",
-      "minutes": 15
+      "title": "Reading the Attack: Stages, ATT&CK and Weak Links",
+      "summary": "Map Thursday to the kill chain and MITRE ATT&CK, find what has not been checked, and see which defences would have broken the chain.",
+      "minutes": 26
     },
     {
       "id": "containment-and-postmortems",
-      "title": "Containment & Postmortems",
-      "summary": "Contain first, preserve evidence, eradicate root cause, and learn without blame.",
-      "minutes": 15
+      "title": "Clean Up, Recover and Learn Without Blame",
+      "summary": "Collect evidence, contain in the right order, remove every foothold, decide to rebuild, weigh the 72-hour notice and review without blame.",
+      "minutes": 27
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Timeline Builder",
-  "gameSummary": "Correlate multi-source logs and reconstruct incident timelines in Python.",
+  "gameSummary": "Turn Lagos times into UTC, put alerts in triage order and group them by source, read every kind of time stamp, find passwords that worked after failing, spot quiet periods in a log, build the ATT&CK report and write the incident summary Tunde reads first.",
   "cheatsheet": "cheatsheet.md"
 }

@@ -1,196 +1,280 @@
 ---
-title: Safe Labs & Methodology
+title: "Working Safely: Method, Notes and Tools"
 ---
-Professional security engineers test ideas in isolated sandboxes—never on live networks they do not own. In this course, your browser provides both a **simulated security terminal** and a **Python 3.14 (Pyodide) sandbox**.
+Thursday 12 March, 08:55. The testing window opens at 09:00, and Amara is already typing.
 
-In this lesson you will examine how **Safe Labs & Methodology** works from both offensive and defensive viewpoints, test commands in the simulated lab shell, and run Python verification code directly in your browser.
+"I'll scan the whole network first and see what turns up," she says.
 
-## Dual Perspective: Attack & Defend
+You lean over. Her command ends in `10.10.0.12`. The shop server is `10.10.0.21`. Two digits swapped, and her very first action of the week would have touched a machine nobody gave her permission to test.
 
-%% redteam Red Team · Attacker Mindset
-A repeatable methodology (Scope → Enumerate → Analyze → Verify → Report) prevents missed findings and accidental disruption.
-%% end
+Professionals are not people who never make mistakes. They are people who work in a way that catches mistakes before they cause harm. That way of working has three parts: a **method** to follow, **notes** that record everything, and **tools** used carefully. This lesson covers all three, and it is your guided tour of the lab you will use for the rest of the course.
 
-%% blueteam Blue Team · Defensive Engineering
-Document every command, timestamp, and observation clearly so another engineer can reproduce and verify your remediation.
-%% end
+## A method beats a hunch
 
-## Hands-On Lab Inspection
+A security assessment follows the same broad steps every time:
 
-Try running commands in the simulated security terminal below (type `help` to see all available diagnostic commands):
+1. **Plan**: confirm scope, rules, contacts and the testing window.
+2. **Discover**: find out what exists (machines, services, pages, people).
+3. **Test**: look carefully for weaknesses in what you found.
+4. **Verify**: confirm each finding is real and not a false alarm.
+5. **Report**: explain what you found, why it matters and how to fix it.
 
-```shell sim label="cyber-lab-shell"
-cat scope.txt
-```
+After the fixes, a sixth step, **retest**, checks that the fixes worked.
 
-Now run the live Python example below to see how security engineers automate this check:
+A doctor's check-up is a good comparison: history, examination, tests, diagnosis, prescription, follow-up. A good doctor does not prescribe before examining, and a good analyst does not test before discovering. The comparison also holds for consent: a doctor needs the patient's agreement, and you need the owner's written permission.
 
 ```python run
-phases = ["Scope", "Enumerate", "Analyze", "Verify", "Report"]
-for i, p in enumerate(phases, 1):
-    print(f"{i}. {p}")
+phases = ["Plan", "Discover", "Test", "Verify", "Report"]
+for number, phase in enumerate(phases, start=1):
+    print(number, phase)
+print(" -> ".join(phases))
 ```
 
-%% question q-lab-safety-and-tooling-check | choice
-Which defensive principle best applies to **Safe Labs & Methodology**?
-%% choice
-Rely on obscurity and hide configuration details without validating access
-%% choice correct
-Verify assumptions automatically, apply least privilege, and layer independent controls
-%% choice
-Disable logging to reduce server overhead during assessments
-%% explain
-Strong security engineering never relies on obscurity alone. Automated checks, least privilege, and defense in depth ensure mistakes are caught early and contained.
+`enumerate()` gives each item a number as the loop goes round; `start=1` makes the count begin at 1 rather than 0. `" -> ".join(phases)` glues the items of a list together with `" -> "` between them, which is a neat way to print a list on one line.
+
+## Lab, staging and live
+
+A **lab** is a practice environment where mistakes cost nothing. **Production** (or "live") is the real system that customers use right now. Between them, many businesses run **staging**: a copy of the live system used to try changes safely before they go live. TundeMart has one, `staging.tundemart.internal`.
+
+Professionals learn and rehearse in labs, test changes in staging, and touch production only with permission, care and a plan to stop.
+
+Everything in this course is a lab. The terminal is a simulation that runs inside this page. The Python examples run inside your browser too, in a closed box (a **sandbox**) with no connection to the internet. You can confirm it: this program asks Python where it is running.
+
+```python run
+import sys
+print("Python is running on:", sys.platform)
+print("Python version:", sys.version.split()[0])
+```
+
+`emscripten` is the technology that lets Python run inside a web page. A program here cannot reach a real website or machine, which is exactly why you can experiment freely.
+
+## Finding your way around the terminal
+
+The line before your cursor in a terminal is called the **prompt**, and it carries information. `analyst@lab-ws:~$` means: you are the user `analyst`, on the machine `lab-ws`, in the folder `~` (your **home folder**), and `$` means the terminal is ready for a command.
+
+A command has a name and, often, **options** that change how it behaves and **arguments** that say what to work on. In `head -n 2 evidence/auth.log`, `head` is the command, `-n 2` is an option ("two lines") and `evidence/auth.log` is the argument (which file).
+
+```shell sim label="Analyst workstation"
+help
+pwd
+ls
+man head
+head -n 2 evidence/auth.log
+```
+
+`help` lists what this lab understands, `pwd` prints the folder you are in, `ls` lists files, and `man` shows a short manual for a command. Use the up arrow key to bring back earlier commands instead of retyping them; fewer keystrokes means fewer typos.
+
+%% tip Read before you press Enter
+Before you run anything that touches another machine, read the whole line back, slowly, especially the address. Amara's swapped digits are the most common mistake in the profession.
 %% end
+
+A small program can guard against that kind of slip. It refuses any target that is not exactly in scope, and it says why.
+
+```python run
+in_scope = {"10.10.0.21", "10.10.0.22", "10.10.0.31", "10.10.0.41"}
+
+def check_target(target):
+    if target in in_scope:
+        return f"OK: {target} is in scope"
+    return f"REFUSED: {target} is not in scope. Check for a typo."
+
+print(check_target("10.10.0.21"))
+print(check_target("10.10.0.12"))
+```
+
+The function returns one of two messages. The `return` inside the `if` ends the function early, so the second `return` only runs when the target is not in scope.
+
+%% question q-safety-prompt | choice
+Your prompt reads `analyst@web01:/var/log$`. What does it tell you?
+%% choice
+You are the user `web01`, working in the folder `analyst`
+%% choice correct
+You are the user `analyst`, on the machine `web01`, in the folder `/var/log`
+%% choice
+The command `/var/log` is running on the machine `analyst`
+%% explain
+A prompt reads as **user**@**machine**:**folder**, followed by `$`. Checking the machine name before every command is a professional habit: typing on the shop's live server is very different from typing on your own workstation.
+%% end
+
+## Notes that stand up later
+
+Good notes do four jobs. They let you **repeat** what you did, **explain** it in the report, **prove** what you did and when if anyone asks, and **separate** your activity from a real attacker's.
+
+That last job matters more than it sounds. On the morning of 12 March, TundeMart's server recorded a login by `analyst`, which is you. Look for it in the copy of the server's login log in your evidence folder.
+
+```shell sim label="Analyst workstation"
+date
+cat notes.txt
+grep analyst evidence/auth.log
+```
+
+`grep analyst` prints only the lines that contain the word `analyst`. Your login at 09:10 from `10.10.0.5` (your workstation) should appear in your notes too. When the client's records and your notes agree, everyone can tell your work apart from anything else in the logs.
+
+A useful note has five parts: **time**, **target**, **action**, **result** and **next step**. "Scanned stuff, found things" fails every job above. "09:20, 10.10.0.21, nmap, five open ports (22, 80, 443, 3306, 8080), ask Chidi about 3306 and 8080" passes them all.
+
+```python run
+notes = []
+
+def note(time, target, action, result):
+    notes.append({"time": time, "target": target, "action": action, "result": result})
+
+note("09:10", "10.10.0.21", "ssh login", "logged in as analyst")
+note("09:20", "10.10.0.21", "nmap", "5 open ports")
+note("09:35", "10.10.0.22", "curl -I", "security headers present")
+
+for n in notes:
+    print(f"{n['time']} | {n['target']} | {n['action']} | {n['result']}")
+```
+
+`notes.append(...)` adds an item to the end of a list, so the list grows each time `note()` is called. Inside an f-string, the dictionary keys use single quotes because the f-string itself uses double quotes.
+
+%% question q-safety-fill | fill
+Fill in the blank so the program adds the new entry to the end of the `notes` list and prints `2`.
+
+```python
+notes = ["09:10 ssh login"]
+entry = "09:20 nmap scan"
+notes.___(entry)
+print(len(notes))
+```
+%% answer
+append
+%% expected
+2
+%% explain
+`append` adds one item to the end of a list. After it, the list holds two notes, so `len(notes)` is 2. Notes are a list that only ever grows: you never delete a note, even an embarrassing one, because the record must be complete.
+%% end
+
+## Working gently
+
+Some actions are riskier than others. **Passive** actions only read information that is already available (looking up a public record, reading a log). **Active** actions send something to a target (a ping, a scan, a login attempt). Professionals start passive, go active only within scope, and keep active work slow and gentle.
+
+```python run
+actions = {
+    "read scope.txt": "passive",
+    "look up public DNS records": "passive",
+    "ping the shop server": "active",
+    "scan the shop server's ports": "active",
+}
+for action, kind in actions.items():
+    if kind == "active":
+        print(f"{action}: active, so check scope and the window first")
+    else:
+        print(f"{action}: passive")
+```
+
+Passive does not mean "anything goes": reading data you are not supposed to have is still a problem. But passive work cannot slow a server down or set off alarms, which is why it comes first.
+
+%% redteam Attackers do not care about side effects
+A criminal does not mind if their scan slows the shop down on a busy Saturday. That is one of the clearest differences between their work and yours.
+%% end
+
+%% blueteam Stop at the first sign of harm
+If a service slows down, errors appear, or you see something you did not expect (like customer data), stop, write it down and call the emergency contact. Pausing costs minutes; carrying on can cost a business its customers.
+%% end
+
+Here is the whole lesson as one small program: a gate that every action passes through, which checks scope and the clock, and records the decision either way.
+
+```python run
+in_scope = {"10.10.0.21", "10.10.0.22", "10.10.0.31", "10.10.0.41"}
+log = []
+
+def gate(time, hour, target, action):
+    if target not in in_scope:
+        decision = "REFUSED (scope)"
+    elif not 9 <= hour < 17:
+        decision = "REFUSED (window)"
+    else:
+        decision = "ALLOWED"
+    log.append(f"{time} {target} {action}: {decision}")
+
+gate("08:55", 8, "10.10.0.21", "nmap")
+gate("09:05", 9, "10.10.0.12", "nmap")
+gate("09:20", 9, "10.10.0.21", "nmap")
+print("\n".join(log))
+```
+
+`"\n"` is the newline character, so joining with it puts each entry on its own line. Notice that refused actions are logged too: a record of what you decided not to do is part of an honest trail.
 
 ## Your turn
 
-%% exercise ex-phase-list | Print assessment phases
-Print the first and last phase of `phases` separated by ` -> `.
+%% exercise ex-safety-method | The method on one line
+Print the five phases of the method on one line, separated by ` -> `, exactly like this. Use `join` on the list.
+
+```output
+Plan -> Discover -> Test -> Verify -> Report
+```
 %% starter
-phases = ["Scope", "Enumerate", "Analyze", "Verify", "Report"]
-# Print: Scope -> Report
+phases = ["Plan", "Discover", "Test", "Verify", "Report"]
+# Print the phases joined by " -> "
 %% solution
-phases = ["Scope", "Enumerate", "Analyze", "Verify", "Report"]
-print(f"{phases[0]} -> {phases[-1]}")
+phases = ["Plan", "Discover", "Test", "Verify", "Report"]
+print(" -> ".join(phases))
 %% tests
-expect_output("Scope -> Report")
-check(calls("print"), "uses print()")
+expect_output("Plan -> Discover -> Test -> Verify -> Report")
+check(calls("join"), "uses join")
 %% hint
-Read the starter comments carefully and check what exact output the tests expect.
+The separator goes first: `" -> ".join(...)`.
 %% hint
-Use the pattern shown in the live Python example earlier in this lesson.
+Put the list inside the brackets of `join`, and print the result.
 %% end
 
+%% exercise ex-safety-format-note | A tidy note
+Write a function `format_note(time, target, action, result)` that **returns** one line with the four parts separated by ` | `. For example:
 
-## A safe environment is part of the method
-
-A security lab should let you practise without placing real people, services or information at risk. The browser-based terminal in this course is simulated. It provides a controlled set of diagnostic commands and sample files. It is not a connection to the public internet or to your personal computer.
-
-The Python environment is also isolated. It is useful for learning programming, checking logic and analysing sample data. It does not provide unrestricted access to the network or the operating system. These limits are intentional: a learning environment should make it possible to practise safely and repeatably.
-
-Before starting any practical task, read its scope and instructions. Confirm that the target is part of the exercise, use only the supplied data, and stop if the environment behaves differently from what the lesson describes. Do not paste real passwords, customer information or private organisational data into a training exercise.
-
-```python run
-lab_rules = [
-    "Use supplied targets only",
-    "Use sample data",
-    "Record observations",
-    "Stop when scope is unclear"
-]
-for number, rule in enumerate(lab_rules, 1):
-    print(number, rule)
+```python
+format_note("09:20", "10.10.0.21", "nmap", "5 open ports")
 ```
 
-The list gives a short pre-flight check. In a professional engagement, the approved Rules of Engagement provide the authoritative instructions.
-
-## Follow a repeatable workflow
-
-A structured assessment reduces missed steps. This course uses five broad phases: **Scope**, **Enumerate**, **Analyse**, **Verify** and **Report**.
-
-Scope confirms permission and boundaries. Enumeration identifies the assets and services that are approved for review. Analysis considers what the observations mean and which risks may exist. Verification checks whether a suspected issue is real, using only permitted methods. Reporting explains the evidence, impact and recommended action.
-
-The phases are not a licence to perform every possible test. Each activity must remain within the written authorisation. If verification would require an action that is not allowed, document the limitation and ask for approval rather than improvising.
-
-```python run
-phases = ["Scope", "Enumerate", "Analyse", "Verify", "Report"]
-for phase in phases:
-    print("Next phase:", phase)
-```
-
-A process is useful only when the team records what it did. Keep notes that another person can understand: the approved target, time, tool or command, result, interpretation and any follow-up action.
-
-## Keep evidence useful and safe
-
-Good notes separate observation from interpretation. "The server returned status 403" is an observation. "The server is secure" is a conclusion that the observation alone cannot support.
-
-Record enough context to reproduce a harmless check, but do not collect more information than the assessment needs. Avoid storing secrets in notes. If a result contains personal or confidential information, follow the agreed evidence-handling process and restrict access.
-
-```python run
-observations = [
-    "Approved host: training-web-01",
-    "Check: review supplied response sample",
-    "Result: access denied",
-    "Next step: confirm expected role"
-]
-for note in observations:
-    print(note)
-```
-
-A clear record helps another analyst review the finding. It also helps the system owner understand what needs to change and how the fix can be verified.
-
-## Know when to stop
-
-Stop the activity if the target is not in scope, the test begins to affect service availability, real personal data appears unexpectedly, or the instructions conflict. Preserve the relevant non-sensitive notes and contact the person named in the Rules of Engagement.
-
-Do not try to solve an unexpected problem by increasing the intensity of a test. A safe assessment is judged by the quality of its evidence and recommendations, not by how much activity it generates.
-
-```python run
-stop_reasons = ["out-of-scope target", "unexpected personal data", "service disruption"]
-for reason in stop_reasons:
-    print("Pause and report:", reason)
-```
-
-
-A second important habit is to distinguish a tool's output from the conclusion you draw from it. A command may report that a port is open, but that does not prove that the service is vulnerable. A browser may display an access-denied page, but that does not prove that every protected route is correctly secured. Record the observation first, then explain what it does and does not establish.
-
-When you are unsure, write down the uncertainty. A professional report can state that a question remains unverified and recommend a safe next step. Honest limits make a report more useful, not less valuable. They prevent readers from treating an assumption as a confirmed finding.
-
-%% question q-lab-stop-condition | choice
-During a practice task, a result suggests that the target may be a live third-party service rather than the supplied lab host. What is the correct response?
-%% choice
-Continue carefully because the first request has already been sent
-%% choice correct
-Stop, preserve the relevant notes and ask for scope clarification
-%% choice
-Try a different tool to confirm ownership
-%% explain
-An uncertain target is not authorised by default. Stop the activity and use the agreed contact to clarify scope before doing anything further.
+returns `"09:20 | 10.10.0.21 | nmap | 5 open ports"`.
+%% starter
+def format_note(time, target, action, result):
+    # Return the four parts separated by " | "
+    pass
+%% solution
+def format_note(time, target, action, result):
+    return f"{time} | {target} | {action} | {result}"
+%% tests
+expect(format_note("09:20", "10.10.0.21", "nmap", "5 open ports"), "09:20 | 10.10.0.21 | nmap | 5 open ports", "the example from the task")
+expect(format_note("11:05", "10.10.0.22", "curl -I", "headers ok"), "11:05 | 10.10.0.22 | curl -I | headers ok", "another note")
+%% hint
+An f-string can hold all four values: `f"{time} | {target} | ..."`.
+%% hint
+Use `return`, not `print`: the tests use the value your function gives back.
 %% end
 
-## Your turn: build a safe checklist
-
-%% exercise ex-lab-checklist | Print the workflow
-Print each phase in order, with its position starting at 1.
+%% exercise ex-safety-audit | Challenge: audit your own notes
+At the end of each day, good analysts check their own notes for mistakes. Write a function `audit(notes, in_scope)` that returns a list of the **times** of every note whose target is **not** in scope, in the order they appear. Each note is a dictionary with the keys `"time"` and `"target"`. If every note is in scope, return an empty list.
 %% starter
-phases = ["Scope", "Enumerate", "Analyse", "Verify", "Report"]
-# Print each phase with its number
+def audit(notes, in_scope):
+    # Return the times of notes whose target is out of scope
+    pass
 %% solution
-phases = ["Scope", "Enumerate", "Analyse", "Verify", "Report"]
-for number, phase in enumerate(phases, 1):
-    print(number, phase)
+def audit(notes, in_scope):
+    problems = []
+    for n in notes:
+        if n["target"] not in in_scope:
+            problems.append(n["time"])
+    return problems
 %% tests
-expect_output("1 Scope\n2 Enumerate\n3 Analyse\n4 Verify\n5 Report")
-check(uses("For"), "visits every phase")
+scope = {"10.10.0.21", "10.10.0.22"}
+day = [{"time": "09:20", "target": "10.10.0.21"}, {"time": "10:05", "target": "10.10.0.50"}, {"time": "11:40", "target": "10.10.0.12"}]
+expect(audit(day, scope), ["10:05", "11:40"], "finds the two out-of-scope notes")
+expect(audit([{"time": "09:00", "target": "10.10.0.22"}], scope), [], "a clean day gives an empty list")
+expect(audit([], scope), [], "no notes at all")
 %% hint
-Use enumerate with a starting number of 1.
+Start with an empty list, `problems = []`, and loop over the notes.
 %% hint
-Print the number and phase inside the loop.
-%% end
-
-%% exercise ex-lab-stop-flag | Decide whether to stop
-Print STOP when scope is unclear. Otherwise print CONTINUE.
-%% starter
-scope_clear = False
-# Print STOP or CONTINUE
-%% solution
-scope_clear = False
-if scope_clear:
-    print("CONTINUE")
-else:
-    print("STOP")
-%% tests
-expect_output("STOP")
-check(uses("If"), "checks the scope flag")
+For each note, `n["target"] not in in_scope` is `True` when it is out of scope. Then `problems.append(n["time"])`.
 %% hint
-The variable records whether the scope is clear.
-%% hint
-Use an if statement and print STOP in the false branch.
+After the loop, `return problems`.
 %% end
 
 ## What you learned
 
-- Practice using the simulated lab shell and Python sandbox safely.
-- **Red Team view:** A repeatable methodology (Scope → Enumerate → Analyze → Verify → Report) prevents missed findings and accidental disruption.
-- **Blue Team view:** Document every command, timestamp, and observation clearly so another engineer can reproduce and verify your remediation.
-- Automated verification in Python turns manual security checks into repeatable controls.
+- Assessments follow a **method**: plan, discover, test, verify, report, then retest after fixes.
+- A **lab** is for practice, **staging** for trying changes, and **production** is the live system, touched only with permission and care.
+- A terminal **prompt** shows user, machine and folder. Commands take **options** and **arguments**, and `help` and `man` explain them.
+- Good **notes** record time, target, action, result and next step, and let a client tell your work apart from an attacker's.
+- **Passive** actions read what is already available; **active** actions send something to a target. Start passive, stay gentle, stop at the first sign of harm.
+- In Python, `enumerate()` numbers items, `join()` glues a list into one string, and `append()` adds to a list.

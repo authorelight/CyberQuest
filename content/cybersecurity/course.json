@@ -1,11 +1,12 @@
 {
   "title": "Cybersecurity & Ethical Hacking",
-  "subtitle": "Fifteen modules that take you from security fundamentals to incident response. Every module combines Red/Blue Team insights, simulated shell drills, live Python exercises, and a Cyber Lab challenge.",
+  "subtitle": "Fifteen modules that take a complete beginner from the first ideas of security to handling a real break-in, by following one fortnight at TundeMart, an online grocery shop in Lagos. Every lesson mixes plain explanations with Python you can run, a practice lab terminal, exercises and questions, and every module ends with a quiz, a cheat sheet and a coding game.",
+  "conceptGate": false,
   "lines": [
     {
       "id": "foundations",
       "title": "Foundations",
-      "summary": "Build the security mindset, master the Linux command line, and trace how packets move across networks.",
+      "summary": "Think like a defender and stay inside the law, find your way around Linux, and follow a message across a network.",
       "modules": [
         "01-security-mindset",
         "02-linux-command-line",
@@ -15,7 +16,7 @@
     {
       "id": "web-and-crypto",
       "title": "Web & Cryptography",
-      "summary": "Inspect HTTP mechanics, automate defensive tasks in Python, and apply modern cryptographic guarantees.",
+      "summary": "Read the conversation between a browser and a website, use Python to sort logs and alerts, and learn what hashing, encryption and certificates can and cannot protect.",
       "modules": [
         "04-http-and-web-anatomy",
         "05-python-for-security",
@@ -25,7 +26,7 @@
     {
       "id": "assessment",
       "title": "Assessment & Injection",
-      "summary": "Map attack surfaces ethically, triage vulnerabilities by real risk, and eliminate injection flaws.",
+      "summary": "Map what a business shows the world, turn weaknesses into a fix plan by real risk, and stop injection attacks.",
       "modules": [
         "07-recon-and-osint",
         "08-vulnerability-analysis",
@@ -35,7 +36,7 @@
     {
       "id": "defense",
       "title": "Defensive Engineering",
-      "summary": "Harden browser sessions, enforce strict server-side authorization, and inspect network traffic.",
+      "summary": "Stop attacks that work through the browser, make sure every customer sees only their own data, and control and read network traffic.",
       "modules": [
         "10-client-side-web-attacks",
         "11-auth-and-access-control",
@@ -45,7 +46,7 @@
     {
       "id": "operations",
       "title": "Operations & Capstone",
-      "summary": "Apply least privilege on hosts, correlate security telemetry in a SOC, and complete an authorized capstone.",
+      "summary": "Close the roads to root on a server, respond to a live intrusion, and finish an authorised engagement with a report and a retest.",
       "modules": [
         "13-system-hardening-and-privesc",
         "14-soc-logging-and-incident-response",

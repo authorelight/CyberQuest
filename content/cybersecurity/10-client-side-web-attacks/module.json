@@ -1,43 +1,44 @@
 {
-  "title": "Client-Side Web Defense",
-  "summary": "Neutralize Cross-Site Scripting (XSS), Cross-Site Request Forgery (CSRF), and clickjacking with output encoding and CSP.",
+  "title": "Client-Side Web Defence",
+  "summary": "Stop cross-site scripting, forged requests and invisible-frame tricks with escaping, tokens, cookie settings and a Content Security Policy, and solve the mystery of Wednesday's ₦7,800 rice.",
   "line": "defense",
   "level": "intermediate",
   "outcomes": [
-    "Explain reflected, stored, and DOM-based XSS and neutralize them with HTML escaping",
-    "Protect state-changing endpoints against CSRF with SameSite cookies and tokens",
-    "Prevent clickjacking using CSP frame-ancestors",
-    "Write strict Content-Security-Policy (CSP) headers"
+    "Explain how cross-site scripting makes a browser run a stranger's script, and stop it with escaping that fits where the text lands",
+    "Read cookie flags and explain what HttpOnly, Secure and SameSite each protect",
+    "Spot a forged request in a web log and block forgery with secret tokens, SameSite cookies and Origin checks",
+    "Stop clickjacking with frame-ancestors and X-Frame-Options, and explain why tokens cannot",
+    "Read, build and test a Content Security Policy, including nonces, hashes and report-only mode"
   ],
   "lessons": [
     {
       "id": "xss-and-encoding",
-      "title": "Output Encoding & XSS Prevention",
-      "summary": "Escape untrusted text with `html.escape` so browsers render text, never scripts.",
-      "minutes": 18
+      "title": "Cross-Site Scripting and Escaping",
+      "summary": "See how outside text becomes a running script, fix it with `html.escape()`, and limit the damage with HttpOnly cookies.",
+      "minutes": 28
     },
     {
       "id": "csrf-and-tokens",
-      "title": "CSRF & Anti-Forgery Tokens",
-      "summary": "Verify unpredictable per-session CSRF tokens on state-changing requests.",
-      "minutes": 18
+      "title": "Forged Requests and Secret Tokens",
+      "summary": "Find out what really happened to the rice price, then stop forged requests with tokens, SameSite cookies and Origin checks.",
+      "minutes": 28
     },
     {
       "id": "clickjacking-protections",
-      "title": "Clickjacking Protections",
-      "summary": "Block unauthorized framing with `frame-ancestors 'none'`.",
-      "minutes": 15
+      "title": "Clickjacking: Stolen Clicks",
+      "summary": "Learn how an invisible frame steals a click, and stop it with `frame-ancestors` and `X-Frame-Options`.",
+      "minutes": 26
     },
     {
       "id": "content-security-policy",
-      "title": "Content Security Policy (CSP)",
-      "summary": "Restrict where scripts, styles, and frames can load from.",
-      "minutes": 15
+      "title": "Content Security Policy: A Guest List for Scripts",
+      "summary": "Tell the browser which scripts may run, with sources, nonces and hashes, and roll a policy out safely in report-only mode.",
+      "minutes": 27
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "CSP Builder",
-  "gameSummary": "Escape untrusted HTML, verify CSRF tokens, and audit CSP policies.",
+  "gameSummary": "Escape pages, check tokens and cookie flags, decide who may frame a page, and build a Content Security Policy that blocks the scripts it should.",
   "cheatsheet": "cheatsheet.md"
 }

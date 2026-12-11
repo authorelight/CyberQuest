@@ -1,43 +1,44 @@
 {
   "title": "The Security Mindset",
-  "summary": "Think like an adversary to understand risk, engineer like a defender to eliminate it, and always operate strictly within authorized scope.",
+  "summary": "Learn what security protects, why permission is everything, where a business can be attacked, and how professionals work safely and methodically.",
   "line": "foundations",
   "level": "beginner",
   "outcomes": [
-    "Classify security risks using the CIA triad (Confidentiality, Integrity, Availability)",
-    "Distinguish authorized ethical hacking from unauthorized activity using Rules of Engagement",
-    "Identify an application's attack surface and trust boundaries",
-    "Run safe diagnostic commands in the simulated lab terminal and Python sandbox"
+    "Describe any security problem in terms of confidentiality, integrity and availability",
+    "Tell apart an asset, a threat, a vulnerability and a risk, and score a risk from likelihood and impact",
+    "Read a scope letter and rules of engagement, and decide whether an action is allowed",
+    "List the ways into a small business and spot where trust changes hands",
+    "Follow a simple assessment method and keep timestamped notes in the lab terminal"
   ],
   "lessons": [
     {
       "id": "cia-and-threat-models",
-      "title": "CIA Triad & Threat Modeling",
-      "summary": "Learn the three pillars of information security and how defenders map threats before writing code.",
-      "minutes": 15
+      "title": "What Security Protects",
+      "summary": "Meet TundeMart and learn the three things security protects, plus the words professionals use for danger, weakness and risk.",
+      "minutes": 24
     },
     {
       "id": "ethics-and-rules-of-engagement",
-      "title": "Ethics, Law & Rules of Engagement",
-      "summary": "Understand written authorization, scope boundaries, and responsible disclosure.",
-      "minutes": 15
+      "title": "Permission, Scope and the Law",
+      "summary": "Learn why written permission is the line between a security professional and a criminal, and how scope and rules of engagement keep you on the right side of it.",
+      "minutes": 24
     },
     {
       "id": "attack-surfaces",
       "title": "Mapping an Attack Surface",
-      "summary": "Identify entry points, exposed services, and trust boundaries in modern systems.",
-      "minutes": 18
+      "summary": "Find every way into a business, from the website to the staff group chat, and see where trust changes hands.",
+      "minutes": 24
     },
     {
       "id": "lab-safety-and-tooling",
-      "title": "Safe Labs & Methodology",
-      "summary": "Practice using the simulated lab shell and Python sandbox safely.",
-      "minutes": 15
+      "title": "Working Safely: Method, Notes and Tools",
+      "summary": "Follow the professional method, keep notes that would stand up in a report, and find your way around the lab terminal.",
+      "minutes": 24
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Scope Guard",
-  "gameSummary": "Write Python checks to enforce Rules of Engagement and classify security incidents.",
+  "gameSummary": "Write small Python checks that a careful analyst would use: scope rules, CIA labels, risk scores and a final permission gate.",
   "cheatsheet": "cheatsheet.md"
 }

@@ -16,6 +16,7 @@ import { exerciseSpec, questionSpec, normalizeOutput, blankAnswers } from '../..
 import { checkGame } from './games.mjs';
 import { parseGame } from '../../js/games/levels.js';
 import { findLeaks } from './gate.mjs';
+import { checkShellLines, LAB_HOSTS } from '../../js/lib/labshell.js';
 
 let CONTENT = path.join(ROOT, 'content');
 /** Where in the course the file being checked sits: the concept gate allows only earlier ideas. */
@@ -357,9 +358,22 @@ async function checkMarkdown(node, where, run, rep, ctx) {
         }
       }
       prev = null;
+    } else if (SHELL.has(lang) && info.flags.has('sim')) {
+      // Lab terminal: every suggested command must be one the simulated lab understands.
+      rep.count('shellBlocks');
+      ctx.shellBlocks = (ctx.shellBlocks || 0) + 1;
+      const host = info.attrs.host || 'lab';
+      if (!LAB_HOSTS.includes(host)) rep.problem(w, `unknown lab host "${host}" (use ${LAB_HOSTS.join(' or ')})`);
+      const lines = part.code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
+      if (!lines.length) rep.problem(w, 'this lab terminal has no suggested commands');
+      for (const p of checkShellLines(lines, { host })) rep.problem(w, `the lab terminal cannot run "${p.line}": ${p.message}`);
+      for (const f of info.flags) if (f !== 'sim') rep.warn(w, `unknown shell block flag "${f}"`);
+      prev = null;
     } else prev = null;
   }
 }
+
+const SHELL = new Set(['shell', 'bash', 'sh']);
 
 function lintProse(text, where, node, rep, ctx) {
   const words = text.replace(/`[^`]*`/g, ' ').split(/\s+/).filter(Boolean).length;
@@ -428,6 +442,7 @@ async function checkLesson(file, lesson, run, rep, links) {
   const minutes = lesson && lesson.minutes;
   if (minutes && exercises + ctx.runBlocks > 0) {
     const est = Math.round(ctx.words / 180 + exercises * 4 + questions + ctx.runBlocks * 0.4);
+    if (process.env.SHOW_MINUTES) console.log(`[minutes] ${where}: module.json ${minutes}, estimate ${est} (${ctx.words} words)`);
     if (minutes < est * 0.5 || minutes > est * 2.2) rep.warn(where, `module.json says ${minutes} minutes but the content suggests about ${est}`);
   }
   await gateSnippets(run, ctx.snips, rep, where);
@@ -574,7 +589,9 @@ export async function validateContent(execute, options = {}) {
       }
       log(`  ${mpath}`);
       rep.count('modules');
-      GATE.module = [...seenModules].indexOf(mid) + 1;
+      // A course can turn the Python teaching-order check off (cybersecurity teaches only the
+      // Python its lessons need and points to the Python course for the rest).
+      GATE.module = course.conceptGate === false ? 0 : [...seenModules].indexOf(mid) + 1;
       GATE.lesson = 0;
       const mod = readJson(path.join(mdir, 'module.json'), rep, `${mpath}/module.json`);
       if (!mod) continue;
@@ -697,7 +714,7 @@ export function printReport(rep, log = console.log, { failOnWarn = false } = {})
   for (const n of rep.notes) log(`\nNote: ${n}`);
   const s = rep.stats;
   log(
-    `\nChecked ${s.modules || 0} modules, ${s.lessons || 0} lessons, ${s.runBlocks || 0} runnable examples, ${s.outputBlocks || 0} output blocks, ${s.exercises || 0} exercises, ${s.questions || 0} questions, ${s.quizzes || 0} quizzes, ${s.cheatsheets || 0} cheat sheets, ${s.games || 0} games (${s.gameLevels || 0} levels), ${s.playgroundExamples || 0} playground examples. ${s.programsRun || 0} programs and ${s.testRuns || 0} test runs executed.`
+    `\nChecked ${s.modules || 0} modules, ${s.lessons || 0} lessons, ${s.runBlocks || 0} runnable examples, ${s.shellBlocks || 0} lab terminals, ${s.outputBlocks || 0} output blocks, ${s.exercises || 0} exercises, ${s.questions || 0} questions, ${s.quizzes || 0} quizzes, ${s.cheatsheets || 0} cheat sheets, ${s.games || 0} games (${s.gameLevels || 0} levels), ${s.playgroundExamples || 0} playground examples. ${s.programsRun || 0} programs and ${s.testRuns || 0} test runs executed.`
   );
   log(rep.problems.length ? `\n${rep.problems.length} problem(s) found.` : `\nNo problems found${rep.warnings.length ? ` (${rep.warnings.length} warning(s))` : ''}.`);
   if (failOnWarn && rep.warnings.length && !rep.problems.length) log(`Not finished: ${rep.warnings.length} warning(s) still have to be fixed.`);

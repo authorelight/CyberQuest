@@ -1,43 +1,44 @@
 {
   "title": "Linux Command Line for Security",
-  "summary": "Navigate Linux filesystems, audit file permissions, filter logs with pipes and grep, and inspect running processes.",
+  "summary": "Get comfortable in the Linux terminal: move around the file system, read permissions like a professional, search logs with pipes and grep, and see what is running on a server.",
   "line": "foundations",
   "level": "beginner",
   "outcomes": [
-    "Navigate Linux directories and inspect hidden configuration files",
-    "Read and calculate octal and symbolic file permissions (chmod/chown)",
-    "Filter authentication and web logs using grep and pipelines",
-    "Identify listening services and privileged processes"
+    "Move around a Linux machine with pwd, ls and cd, using absolute and relative paths",
+    "Read and explain file permissions, and change them safely with chmod",
+    "Search and count log entries by combining grep, sort, uniq, cut and awk with pipes",
+    "List processes, services and listening ports, and log in to another machine with ssh",
+    "Repeat the same checks in short Python programs"
   ],
   "lessons": [
     {
       "id": "filesystem-and-navigation",
-      "title": "Filesystem & Navigation",
-      "summary": "Explore the Linux directory hierarchy where logs, configs, and binaries live.",
-      "minutes": 15
+      "title": "Finding Your Way Around Linux",
+      "summary": "Move around the Linux file tree, read files without changing them, and find hidden files and scripts.",
+      "minutes": 25
     },
     {
       "id": "permissions-chmod-chown",
-      "title": "Permissions (chmod & chown)",
-      "summary": "Decode rwx bits and octal modes to spot overly permissive files.",
-      "minutes": 18
+      "title": "Who Can Do What: File Permissions",
+      "summary": "Read the permission letters in ls -l, translate them to numbers, and spot files that anyone can change.",
+      "minutes": 25
     },
     {
       "id": "pipes-grep-and-logs",
-      "title": "Pipes, grep & Log Filtering",
-      "summary": "Chain commands to isolate failed logins and suspicious requests.",
-      "minutes": 18
+      "title": "Searching Logs with Pipes and grep",
+      "summary": "Answer real questions from a server log by chaining small commands together, then do the same in Python.",
+      "minutes": 26
     },
     {
       "id": "processes-and-services",
-      "title": "Processes & Services",
-      "summary": "Inspect running daemons and listening sockets to verify host hygiene.",
-      "minutes": 15
+      "title": "Processes, Services and Remote Logins",
+      "summary": "See what a server is running, which ports it is listening on and who is logged in, and spot what does not belong.",
+      "minutes": 25
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Permission Auditor",
-  "gameSummary": "Audit simulated Linux file permissions and log entries using Python.",
+  "gameSummary": "Write Python checks that an analyst runs on a Linux server: paths, permission strings, log counts and a suspicious process hunt.",
   "cheatsheet": "cheatsheet.md"
 }

@@ -936,3 +936,11 @@ details > summary { cursor: pointer; }
   .lesson-audio-controls .btn { justify-content: center; width: 100%; }
   .lesson-audio-settings { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The lesson page's "On this page" menu is a collapsible panel above the lesson, not a sticky
+   sidebar (the sidebar layout is not used on this page, so sticking made it cover the lesson). */
+details.lesson-toc { display: block; position: static; max-height: none; overflow: visible; margin: 1rem 0 1.5rem; padding: 0.65rem 1rem; border: 1px solid var(--rule-2); border-radius: var(--r-md); background: var(--surface); }
+details.lesson-toc summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+details.lesson-toc ol { margin: 0.6rem 0 0.2rem; padding-left: 1.4rem; }
+details.lesson-toc li { margin: 0.25rem 0; }
+details.lesson-toc .lesson-toc-h3 { margin-left: 1rem; }

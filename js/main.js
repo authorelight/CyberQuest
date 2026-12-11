@@ -12,6 +12,7 @@ import { createEditor } from './ui/editor.js';
 import { createConsole, consoleHandlers } from './ui/console.js';
 import { createExercise } from './ui/exercise.js';
 import { createQuestion } from './ui/question.js';
+import { renderDoc } from './ui/doc-render.js';
 import { parseGame, pythonLevel, harnessSource, firstInput, levelFiles } from './games/levels.js';
 import { createStage, engineInfo } from './games/engines.js';
 import { renderMarkdown } from './lib/markdown.js';
@@ -293,24 +294,10 @@ async function renderLesson(course, module, lesson) {
   stopRead.addEventListener('click', stopReading);
   root.append(reader);
 
-  const content = h('article.lesson-content');
-  const lessonFiles = Object.fromEntries(doc.nodes
-    .filter(node => node.type === 'container' && node.name === 'file' && node.args?.[0])
-    .map(node => [node.args[0], node.main + '\n']));
-  for (const node of doc.nodes) {
-    if (node.type === 'md') content.append(prose(node.text));
-    else if (node.type === 'container') {
-      if (node.name === 'file') continue;
-      if (['tip','warn','note','key','redteam','blueteam'].includes(node.name)) {
-        content.append(h('aside.callout', h('strong', node.args?.[0] || node.name), prose(node.main)));
-      } else if (node.name === 'exercise') {
-        content.append(createExercise(node, { key:module.key, files:lessonFiles }));
-      } else if (node.name === 'question') {
-        content.append(createQuestion(node, { key:module.key, mode:'inline' }));
-      }
-    }
-  }
-  const headings = [...content.querySelectorAll('.prose h2, .prose h3')];
+  // renderDoc turns the lesson into prose, live Python examples, lab terminals, callouts,
+  // exercises and questions.
+  const content = h('article.lesson-content', renderDoc(doc, { key:module.key }).el);
+  const headings = [...content.querySelectorAll('.doc > .prose h2, .doc > .prose h3')];
   headings.forEach((heading, index) => {
     const slug = heading.textContent.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
     heading.id = 'lesson-section-' + (index + 1) + '-' + slug;

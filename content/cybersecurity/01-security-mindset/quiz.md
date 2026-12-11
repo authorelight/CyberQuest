@@ -1,142 +1,182 @@
 ---
-title: The Security Mindset: module quiz
+title: "The Security Mindset: module quiz"
 pass: 70
 ---
-Check your mastery of **The Security Mindset**. Read each question carefully and use the explanations to reinforce both Red Team awareness and Blue Team engineering.
+Twelve questions on everything in this module: what security protects, permission and scope, attack surfaces and working safely. Take your time, and read the code questions line by line.
 
 %% question q1 | choice
-What is the primary goal of **CIA Triad & Threat Modeling**?
+A delivery rider's phone, which holds the names and addresses of today's customers, is stolen. Which pillar is most directly at risk?
 %% choice correct
-Learn the three pillars of information security and how defenders map threats before writing code.
+Confidentiality
 %% choice
-Skip documentation and test production systems without authorization
+Integrity
 %% choice
-Disable all security telemetry to maximize raw throughput
+Availability
 %% explain
-Learn the three pillars of information security and how defenders map threats before writing code. Always operate within authorized scope and keep clear telemetry.
+The customers' details could now be seen by someone who should not see them, which is a confidentiality problem. Availability is affected a little (the rider cannot see the list), but the serious harm is the exposure of personal data.
 %% end
 
 %% question q2 | choice
-Which statement best reflects the Blue Team approach to **Ethics, Law & Rules of Engagement**?
+Which sentence describes a **risk**, rather than only a threat or a vulnerability?
 %% choice
-Trust all client-supplied data as long as the UI hides restricted buttons
+Criminal gangs try to steal card details from online shops
+%% choice
+The staff login page does not limit how many passwords can be tried
 %% choice correct
-Always automate scope checks in your tooling so out-of-scope targets are rejected before any request is sent.
-%% choice
-Use blocklists only and skip server-side verification
+Weak staff passwords are quite likely to be guessed, and that would expose every order
 %% explain
-Always automate scope checks in your tooling so out-of-scope targets are rejected before any request is sent.
+A risk combines **likelihood** ("quite likely") and **impact** ("would expose every order"). The first option is a threat on its own, and the second is a vulnerability on its own. Risk is what you get when you ask how likely and how bad.
 %% end
 
-%% question q3 | multi
-Select every practice that strengthens security in **The Security Mindset**.
-%% choice correct
-Verify controls automatically using repeatable Python checks
-%% choice correct
-Apply defense in depth and least privilege across layers
-%% choice
-Run intrusive scans against hosts outside your written Rules of Engagement
-%% choice correct
-Log relevant events clearly so anomalies can be investigated
-%% explain
-Authorized scope, automated verification, least privilege, and clear logging are core pillars of professional cybersecurity.
-%% end
-
-%% question q4 | predict
-What does this short security check print?
+%% question q3 | predict
+What does this program print?
 
 ```python
-checks = [True, True, False]
-print("PASS" if all(checks) else "FAIL")
+likelihood = 3
+impact = 5
+score = likelihood * impact
+if score >= 15:
+    print("HIGH", score)
+else:
+    print("LOWER", score)
 ```
 %% answer
-FAIL
+HIGH 15
 %% explain
-`all(checks)` returns `True` only when every single check passes. Because the third check is `False`, the expression evaluates to `FAIL`.
+3 times 5 is 15, and the condition is "at least 15", so the first branch runs. The boundary value itself counts as HIGH because the comparison is `>=`, not `>`.
+%% end
+
+%% question q4 | multi
+Select every feature that a valid permission letter must have.
+%% choice correct
+It names who is allowed to test
+%% choice correct
+It lists exactly which systems may be tested
+%% choice correct
+It is signed and dated by someone who owns the systems
+%% choice
+It says "test anything you can find"
+%% choice
+It was agreed in a phone call with a member of staff
+%% explain
+Permission must be specific (who, what, when) and come from someone with the authority to give it, in writing. "Test anything you can find" has no scope at all, and a phone call leaves nothing that a third party could check later.
 %% end
 
 %% question q5 | fill
-Fill in the blank so the script prints `SAFE` only when `risk` is less than `4`.
+Fill in the blank so the program prints `REFUSED` for the payment terminal's address.
 
 ```python
-risk = 2
-print("SAFE" ___ risk < 4 else "REVIEW")
+in_scope = {"10.10.0.21", "10.10.0.22"}
+target = "10.10.0.50"
+if target ___ in_scope:
+    print("ALLOWED")
+else:
+    print("REFUSED")
 ```
 %% answer
-if
+in
 %% expected
-SAFE
+REFUSED
 %% explain
-Python's conditional expression uses `value_if_true if condition else value_if_false`.
+`target in in_scope` is `True` only when the address is in the set. `10.10.0.50` is not, so the `else` branch prints `REFUSED`. Writing `not in` would also be valid Python, but it would print `ALLOWED`, the opposite of what the scope requires.
 %% end
 
 %% question q6 | choice
-What is the main takeaway from **Safe Labs & Methodology**?
+The router in TundeMart's office was installed and is managed by the internet provider. Tunde asks you to test it. What is the right answer?
 %% choice
-Security checks only need to run once a year manually
+Test it, because it is in Tunde's office
 %% choice correct
-Document every command, timestamp, and observation clearly so another engineer can reproduce and verify your remediation.
+Explain that it needs written permission from the internet provider, its owner
 %% choice
-Security headers and access controls are optional on internal networks
+Test it gently, with a slow scan, so nobody notices
 %% explain
-Document every command, timestamp, and observation clearly so another engineer can reproduce and verify your remediation.
+Only the **owner** can authorise testing. The router sits in Tunde's office but belongs to the provider. Testing it "gently" or quietly does not change the fact that it would be unauthorised.
 %% end
 
-
-%% question q7 | multi
-Which actions would improve the security of Tunde's customer records? Select every suitable answer.
-%% choice correct
-Limit access to staff who need the records for their work
-%% choice
-Give every staff member the same administrator account
-%% choice correct
-Keep a tested backup and restrict who can restore it
-%% choice
-Assume that a policy document proves the controls are working
-%% explain
-Least privilege reduces unnecessary access. A tested and protected backup supports recovery. Shared administrator accounts weaken accountability, while policies need evidence that their controls operate in practice.
-%% end
-
-%% question q8 | predict
-A monitoring check reports whether every control passed. What does this program print?
-
-```python
-checks = [True, True, False]
-print("PASS" if all(checks) else "REVIEW")
-```
-%% answer
-REVIEW
-%% explain
-The built-in all function returns True only when every item is true. One failed check makes the condition false, so the program prints REVIEW.
-%% end
-
-%% question q9 | fill
-Complete the condition so the program prints AVAILABLE when a service can be reached.
-
-```python
-reachable = True
-print("AVAILABLE" ___ reachable else "CHECK")
-```
-%% answer
-if
-%% expected
-AVAILABLE
-%% explain
-A conditional expression places the true result before if, followed by the condition and the alternative after else. Here the service is reachable, so the first result is printed.
-%% end
-
-%% question q10 | order
-Put these lines in the correct order to print the three CIA pillars, one per line. One line is not needed.
+%% question q7 | order
+Put the lines in order so the program prints `REFUSED`. One line does not belong.
 %% lines
-pillars = ["Confidentiality", "Integrity", "Availability"]
-for pillar in pillars:
-    print(pillar)
+in_scope = {"10.10.0.21"}
+target = "10.10.0.50"
+if target in in_scope:
+    print("ALLOWED")
+else:
+    print("REFUSED")
 %% distractors
-print(pillars)
+if target = in_scope:
 %% expected
-Confidentiality
-Integrity
-Availability
+REFUSED
 %% explain
-Create the list before using it. The for loop then visits each item and print displays the current item. Printing the whole list would show a different representation rather than one pillar per line.
+The set and the target must exist before the `if` can test them. The distractor uses a single `=`, which stores a value rather than asking a question, so Python would reject it as a syntax error.
+%% end
+
+%% question q8 | multi
+Select every item that is part of TundeMart's **human** attack surface.
+%% choice correct
+A supplier's clerk who trusts any phone call from "Tunde"
+%% choice correct
+Staff who share the website password in a group chat
+%% choice
+Port 3306 open on the shop server
+%% choice
+The office door that does not lock properly
+%% explain
+The human surface is about people who can be tricked or make mistakes. The open port is digital and the door is physical. All three matter, but they are defended in different ways: training and habits for people, configuration for ports, locks for doors.
+%% end
+
+%% question q9 | predict
+What does this program print?
+
+```python
+open_ports = {22, 80, 443, 3306}
+needed = {22, 80, 443}
+print(sorted(open_ports - needed))
+```
+%% answer
+[3306]
+%% explain
+Set subtraction keeps the items of the first set that are not in the second, so only 3306 is left. `sorted()` returns a list, which Python prints with square brackets. Each unneeded open port is a door that can be closed.
+%% end
+
+%% question q10 | choice
+Customers type their delivery address into the shop website, which saves it in the database. Where is the most important place to check that text?
+%% choice
+In the customer's browser, before sending
+%% choice correct
+At the website, where data from the internet crosses into trusted systems
+%% choice
+Nowhere: addresses are harmless text
+%% explain
+The website is a **trust boundary**: text arrives from the least trusted zone, the internet, and is about to be used by trusted systems. A check in the browser helps honest customers, but an attacker controls their own browser and can skip it. "Harmless text" is exactly the assumption that injection attacks take advantage of.
+%% end
+
+%% question q11 | fill
+Fill in the blank so the program prints the method on one line: `Plan -> Discover -> Test -> Verify -> Report`.
+
+```python
+phases = ["Plan", "Discover", "Test", "Verify", "Report"]
+print(" -> ".___(phases))
+```
+%% answer
+join
+%% expected
+Plan -> Discover -> Test -> Verify -> Report
+%% explain
+`join` glues the items of a list together, with the string before the dot placed between them. The method itself is worth remembering: you never test before you have planned and discovered.
+%% end
+
+%% question q12 | multi
+On the bus, you accidentally notice that a website shows other people's orders when you change a number in its address. Select every **responsible** next step.
+%% choice correct
+Stop and do not view any more records
+%% choice correct
+Write down what you saw, when, and how you came across it
+%% choice correct
+Report it privately to the organisation's security contact
+%% choice
+Keep testing tonight to measure how much data is exposed
+%% choice
+Post a screenshot online so the company is forced to fix it
+%% explain
+Responsible disclosure means stopping, recording, and telling the owner privately so they can fix it. Testing further is unauthorised access, and posting it publicly puts the exposed people at risk before a fix exists.
 %% end

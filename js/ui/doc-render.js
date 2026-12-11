@@ -8,7 +8,6 @@ import { highlight } from '../lib/highlight.js';
 import { parseInfo } from '../lib/doc.js';
 import { createRunBlock } from './runblock.js';
 import { createShellBlock } from './shellblock.js';
-import { createTraceBlock } from './tracer.js';
 import { createExercise } from './exercise.js';
 import { createQuestion } from './question.js';
 import { toast } from './toast.js';
@@ -63,9 +62,10 @@ export function renderDoc(doc, { key }) {
         if ((lang === 'python' || lang === 'py') && info.flags.has('run')) {
           root.appendChild(createRunBlock({ code: part.code, stdin: info.attrs.stdin || '', files, failsOnPurpose: info.flags.has('error'), label: info.attrs.file || 'main.py', caption: info.attrs.caption || '' }));
         } else if ((lang === 'python' || lang === 'py') && info.flags.has('trace')) {
-          root.appendChild(createTraceBlock({ code: part.code, stdin: info.attrs.stdin || '', files, label: info.attrs.title || 'Step through this code' }));
+          // Step-through tracing is not part of this course; the example still runs.
+          root.appendChild(createRunBlock({ code: part.code, stdin: info.attrs.stdin || '', files, label: info.attrs.file || 'main.py', caption: info.attrs.title || info.attrs.caption || '' }));
         } else if ((lang === 'shell' || lang === 'bash' || lang === 'sh') && info.flags.has('sim')) {
-          root.appendChild(createShellBlock({ code: part.code, label: info.attrs.label || 'cyber-lab-shell' }));
+          root.appendChild(createShellBlock({ code: part.code, label: info.attrs.label || '', host: info.attrs.host || 'lab' }));
         } else if (lang === 'output' || lang === 'text' || lang === 'console') {
           root.appendChild(h('figure.codeblock.is-output', h('figcaption.cb-label', lang === 'output' ? 'Output' : lang === 'console' ? 'Console' : 'Text'), h('pre.code-static.output', h('code', part.code))));
         } else {

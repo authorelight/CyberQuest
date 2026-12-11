@@ -5,7 +5,8 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from './serve.mjs';
-import { parseDoc } from '../js/lib/doc.js';
+import { parseDoc, parseInfo } from '../js/lib/doc.js';
+import { splitBlocks } from '../js/lib/markdown.js';
 import { parseGame } from '../js/games/levels.js';
 import { exerciseSpec, questionSpec, blankAnswers } from '../js/lib/specs.js';
 
@@ -41,6 +42,14 @@ for (const courseId of index.courses) {
     }
   }
 }
+// SMOKE_ONLY=01-security-mindset,02-linux-command-line limits the run to some modules while writing content.
+const ONLY = (process.env.SMOKE_ONLY || '').split(',').filter(Boolean);
+if (ONLY.length) {
+  for (const list of [lessons, modules]) {
+    const keep = list.filter(item => ONLY.includes(item.moduleId));
+    list.splice(0, list.length, ...keep);
+  }
+}
 if (!lessons.length) throw new Error('No lesson pages were found.');
 
 const { chromium } = loadPlaywright();
@@ -57,6 +66,38 @@ page.on('console', message => { if (message.type() === 'error') errors.push('Con
 page.on('response', response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()}: ${response.url()}`); });
 let exercisesRun = 0;
 let questionsAnswered = 0;
+let examplesRun = 0;
+let labCommands = 0;
+
+// The live examples and lab terminals a lesson should show, read from its markdown.
+function codeBlocks(doc) {
+  const out = { run:[], shell:[] };
+  for (const node of doc.nodes) {
+    if (node.type !== 'md') continue;
+    for (const part of splitBlocks(node.text)) {
+      if (part.type === 'prose') continue;
+      const info = parseInfo(part.info);
+      const lang = info.lang || 'text';
+      if ((lang === 'python' || lang === 'py') && (info.flags.has('run') || info.flags.has('trace'))) out.run.push({ fails:info.flags.has('error') });
+      else if (['shell', 'bash', 'sh'].includes(lang) && info.flags.has('sim')) out.shell.push(part.code.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')));
+    }
+  }
+  return out;
+}
+
+async function finishRun(block, label) {
+  const status = block.locator('.con-status');
+  for (let tries = 0; tries < 600; tries++) {
+    const text = (await status.innerText().catch(() => '')).trim();
+    if (/^(Finished|Error|Exited|Stopped)/.test(text)) return text;
+    if (text === 'Waiting for your input') {
+      await block.locator('.con-input').fill('7');
+      await block.locator('.con-input').press('Enter');
+    }
+    await page.waitForTimeout(100);
+  }
+  throw new Error(label + ': the example did not finish');
+}
 
 try {
   await page.goto(base, { waitUntil:'domcontentloaded' });
@@ -70,6 +111,37 @@ try {
     const pageQuestions = page.locator('section.question');
     if (await pageExercises.count() !== exerciseNodes.length) throw new Error(`${item.moduleId}/${item.lesson.id}: expected ${exerciseNodes.length} exercises, rendered ${await pageExercises.count()}`);
     if (await pageQuestions.count() !== questionNodes.length) throw new Error(`${item.moduleId}/${item.lesson.id}: expected ${questionNodes.length} inline questions, rendered ${await pageQuestions.count()}`);
+
+    const blocks = codeBlocks(item.doc);
+    const runBlocks = page.locator('figure.runblock');
+    const shellBlocks = page.locator('figure.shellblock');
+    if (await runBlocks.count() !== blocks.run.length) throw new Error(`${item.moduleId}/${item.lesson.id}: expected ${blocks.run.length} live examples, rendered ${await runBlocks.count()}`);
+    if (await shellBlocks.count() !== blocks.shell.length) throw new Error(`${item.moduleId}/${item.lesson.id}: expected ${blocks.shell.length} lab terminals, rendered ${await shellBlocks.count()}`);
+    for (let i = 0; i < blocks.run.length; i++) {
+      const block = runBlocks.nth(i);
+      const label = `${item.moduleId}/${item.lesson.id} example ${i + 1}`;
+      await block.locator('.rb-bar .btn-primary').click();
+      const status = await finishRun(block, label);
+      const expected = blocks.run[i].fails ? /^Error/ : /^Finished/;
+      if (!expected.test(status)) {
+        const out = await block.locator('.con-out').innerText().catch(() => '');
+        throw new Error(`${label}: expected ${blocks.run[i].fails ? 'an error' : 'a clean run'}, got "${status}": ${out.replace(/\s+/g, ' ').slice(0, 240)}`);
+      }
+      examplesRun++;
+    }
+    for (let i = 0; i < blocks.shell.length; i++) {
+      const block = shellBlocks.nth(i);
+      for (const command of blocks.shell[i]) {
+        const before = (await block.locator('.shell-out').innerText()).length;
+        await block.locator('.shell-input').fill(command);
+        await block.locator('.shell-input').press('Enter');
+        const text = await block.locator('.shell-out').innerText();
+        const added = text.slice(before);
+        if (command !== 'clear' && !added.includes(command)) throw new Error(`${item.moduleId}/${item.lesson.id} terminal ${i + 1}: "${command}" was not echoed`);
+        if (/command not found|is not available here|not part of this lab/.test(added)) throw new Error(`${item.moduleId}/${item.lesson.id} terminal ${i + 1}: "${command}" is not supported: ${added.slice(0, 200)}`);
+        labCommands++;
+      }
+    }
 
     for (const node of exerciseNodes) {
       const spec = exerciseSpec(node);
@@ -125,7 +197,7 @@ try {
       const dimensions = await page.evaluate(() => ({ width:document.documentElement.clientWidth, scroll:document.documentElement.scrollWidth }));
       if (dimensions.scroll > dimensions.width + 1) throw new Error(`${item.moduleId}/${item.lesson.id}: horizontal overflow (${dimensions.scroll}px on ${dimensions.width}px screen)`);
     }
-    console.log(`PASS ${item.moduleId}/${item.lesson.id}: ${exerciseNodes.length} exercise(s), ${questionNodes.length} question(s)`);
+    console.log(`PASS ${item.moduleId}/${item.lesson.id}: ${blocks.run.length} example(s), ${blocks.shell.length} terminal(s), ${exerciseNodes.length} exercise(s), ${questionNodes.length} question(s)`);
   }
   // Verify every module quiz can be completed in the browser.
   for (const M of modules) {
@@ -164,6 +236,12 @@ try {
     const quizSaved = await page.evaluate(key => JSON.parse(localStorage.getItem('cq:v1') || '{}').quizzes?.[key]?.passed, `${M.courseId}/${M.moduleId}#quiz`);
     if (!quizSaved) throw new Error(`${M.moduleId}: passed quiz was not saved`);
   }
+  // The certificate needs every module, so a partial run (SMOKE_ONLY) stops here.
+  if (ONLY.length) {
+    if (errors.length) throw new Error(errors.slice(0,12).join('\n'));
+    console.log(`\nPartial lesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${examplesRun} live examples run, ${labCommands} lab commands typed, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
+    process.exitCode = 0;
+  } else {
   // Complete the local progress record through the same store API used by the app.
   const progressLessons = lessons.map(item => ({ courseId:item.courseId, moduleId:item.moduleId, lessonId:item.lesson.id }));
   const progressModules = modules.map(item => ({
@@ -200,7 +278,8 @@ try {
   if ((await page.locator('.certificate-awardee').innerText()).trim() !== 'Browser Test Learner') throw new Error('certificate name could not be saved');
   if (!(await page.locator('.certificate-actions .btn-primary').innerText()).includes('Print')) throw new Error('certificate print action is missing');
   if (errors.length) throw new Error(errors.slice(0,12).join('\n'));
-  console.log(`\nLesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
+  console.log(`\nLesson browser test passed (${MOBILE ? 'mobile' : 'desktop'}): ${lessons.length} lessons, ${examplesRun} live examples run, ${labCommands} lab commands typed, ${exercisesRun} exercises solved, ${questionsAnswered} inline questions answered.`);
+  }
 } finally {
   await context.close().catch(() => {});
   await browser.close().catch(() => {});

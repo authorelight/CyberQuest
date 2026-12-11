@@ -30,7 +30,7 @@ test('fetchText falls back to bundled content when server returns 404 for hello-
     t
   );
   const doc = await loadDoc('cybersecurity', '01-security-mindset', 'cia-and-threat-models.md');
-  assert.equal(doc.meta.title, 'CIA Triad & Threat Modeling');
+  assert.equal(doc.meta.title, 'What Security Protects');
   assert.ok(doc.nodes.length > 0);
 });
 
@@ -40,7 +40,7 @@ test('fetchText falls back to bundled content when server returns an HTML SPA sh
     t
   );
   const text = await fetchText('content/cybersecurity/01-security-mindset/cia-and-threat-models.md');
-  assert.match(text, /title: CIA Triad & Threat Modeling/);
+  assert.match(text, /title: What Security Protects/);
 });
 
 test('fetchText falls back to bundled lesson content when fetch rejects', async (t) => {
@@ -48,7 +48,7 @@ test('fetchText falls back to bundled lesson content when fetch rejects', async 
     throw new TypeError('Failed to fetch');
   }, t);
   const text = await fetchText('content/cybersecurity/01-security-mindset/cia-and-threat-models.md');
-  assert.match(text, /CIA Triad & Threat Modeling/);
+  assert.match(text, /What Security Protects/);
 });
 
 test('fetchText still throws 404 for genuinely nonexistent paths', async (t) => {
