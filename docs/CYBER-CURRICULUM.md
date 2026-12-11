@@ -49,7 +49,7 @@ Every line is a suggested command (the first is typed in for the learner; each b
 
 | Machine | Address | What is there |
 | --- | --- | --- |
-| `lab-ws` (start here) | `10.10.0.5` | `~/scope.txt`, `~/roe.txt`, `~/notes.txt`, `~/evidence/` (`auth.log`, `access.log`, `alerts.json`, `flows.csv`, `inventory.csv`, `ct-search.txt`, `suspicious-sms.txt`, `dns.log`, `dhcp-leases.csv`), `/var/lib/dhcp/dhclient.leases`, `~/downloads/` (`pos-update.bin`, its `.sha256`, and a tampered `pos-update-mirror.bin`) |
+| `lab-ws` (start here) | `10.10.0.5` | `~/scope.txt`, `~/roe.txt`, `~/notes.txt`, `~/evidence/` (`auth.log`, `access.log`, `alerts.json`, `flows.csv`, `inventory.csv`, `ct-search.txt`, `suspicious-sms.txt`, `dns.log`, `dhcp-leases.csv`, `intel-bulletin.txt`), `/var/lib/dhcp/dhclient.leases`, `~/downloads/` (`pos-update.bin`, its `.sha256`, and a tampered `pos-update-mirror.bin`) |
 | `web01` / `shop.tundemart.internal` | `10.10.0.21` | The shop server. Reach it with `ssh web01`, leave with `exit`. Planted findings: see section 2. `sudo` is allowed for `ufw`, `tcpdump` and `systemctl status` only. |
 | `staging.tundemart.internal` | `10.10.0.22` | Hardened copy of the shop (for `curl`, `nmap`): HTTP redirects to HTTPS, full security headers, safe cookies, an exact CORS allowlist (`https://www.tundemart.example`) and `400` instead of SQL errors. |
 | `db.tundemart.internal` | `10.10.0.31` | Database server (ports 22 and 3306) |

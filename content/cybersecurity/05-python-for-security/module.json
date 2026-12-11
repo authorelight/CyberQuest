@@ -1,43 +1,44 @@
 {
   "title": "Python for Security Automation",
-  "summary": "Parse structured logs, extract Indicators of Compromise (IOCs) with regex, handle JSON telemetry, and automate defensive audits.",
+  "summary": "Build a small triage program, one piece at a time: turn raw logs into records, pull indicators out of threat reports with regular expressions, read JSON alerts without trusting them, and turn every check into findings a person can act on.",
   "line": "web-and-crypto",
   "level": "intermediate",
   "outcomes": [
-    "Parse raw authentication and web server logs into structured Python records",
-    "Use regular expressions to extract IP addresses, hashes, and domains safely",
-    "Process JSON security alerts and summarize top offenders",
-    "Write repeatable defensive audit scripts that run in the browser"
+    "Parse log lines and CSV files into records, and report the lines that do not fit instead of crashing",
+    "Use regular expressions to find IP addresses, links, domains and file fingerprints, including defanged ones",
+    "Read JSON alerts safely when keys are missing, values are odd or the text is broken",
+    "Write security checks as small functions that return findings, and combine them into a sorted report",
+    "Treat every log line and alert as data an attacker may have shaped"
   ],
   "lessons": [
     {
       "id": "parsing-structured-logs",
-      "title": "Parsing Structured Logs",
-      "summary": "Turn raw text logs into dictionaries for fast aggregation.",
-      "minutes": 18
+      "title": "Turning Log Lines into Records",
+      "summary": "Teach a program to read logs: split lines into records, survive odd lines, count, time and total the evidence.",
+      "minutes": 25
     },
     {
       "id": "regex-for-iocs",
-      "title": "Regex for Indicators (IOCs)",
-      "summary": "Extract IPv4 addresses and SHA-256 hashes from messy incident notes.",
-      "minutes": 20
+      "title": "Finding Indicators with Regular Expressions",
+      "summary": "Describe the shape of an address, a link or a fingerprint, and let Python find every one in a threat bulletin.",
+      "minutes": 25
     },
     {
       "id": "json-telemetry",
-      "title": "Safe API & JSON Handling",
-      "summary": "Parse JSON security feeds without trusting missing or unexpected keys.",
-      "minutes": 18
+      "title": "Reading JSON Alerts Safely",
+      "summary": "Load security alerts from JSON, rank and group them, and keep going when keys are missing or the text is broken.",
+      "minutes": 25
     },
     {
       "id": "automating-audit-checks",
-      "title": "Automating Audit Checks",
-      "summary": "Turn a manual security checklist into a repeatable Python pass/fail report.",
-      "minutes": 18
+      "title": "From Checks to a Findings Report",
+      "summary": "Turn each security check into a function that returns findings, run them all, and write a report people can act on.",
+      "minutes": 25
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Log Triage Bot",
-  "gameSummary": "Automate log parsing, regex IOC extraction, and alert ranking in Python.",
+  "gameSummary": "Teach the triage bot its skills one level at a time: read log lines, refang and extract indicators, rank alerts and finish with a full morning report.",
   "cheatsheet": "cheatsheet.md"
 }

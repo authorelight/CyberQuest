@@ -134,6 +134,27 @@ Confirm your password at http://tundemart-staff-login.example/verify
 within 30 minutes to keep your account. IT Support
 `;
 
+const INTEL_TXT = `LAGOS RETAIL SECURITY NETWORK: member bulletin LRSN-2026-014
+Date: 12 March 2026, 08:30 WAT
+TLP:GREEN (share with your staff and IT providers, not publicly)
+
+1. Password guessing and web probing against members' shop servers
+   since 10 March. Sources: 203.0.113.45, 203.0.113.46 and 203.0.113.52.
+   Tools seen in web logs: sqlmap/1.8 and curl/8.5.0.
+
+2. Staff phishing by SMS. Senders pose as "IT Support".
+   Links: hxxp://tundemart-staff-login[.]example/verify
+          hxxps://adebayo-foods-login[.]example/secure
+   Both domains were registered on 9 March 2026.
+
+3. Malware fetched by hacked servers from hxxp://198.51.100[.]23/x.sh
+   x.sh SHA-256: 4c4602e34c20524416193fa3abeb583764a1fee29ddfbd6e2af18ed7b10c1b1e
+   Infected servers then connect to 198.51.100[.]23 on port 4444.
+
+Report sightings to alerts@lrsn[.]example.
+Indicators are defanged: read [.] as a dot and hxxp as http.
+`;
+
 const DNS_LOG = `time      client      type  name                           answer
 15:02:11  10.10.0.7   A     mail.tundemart.example         192.0.2.20
 15:09:48  10.10.0.12  A     www.tundemart.example          192.0.2.10
@@ -337,6 +358,7 @@ function labFs() {
     '/home/analyst/evidence/ct-search.txt': file(CT_SEARCH, 0o640, 'analyst', 'analyst', 'Mar 11 11:40'),
     '/home/analyst/evidence/suspicious-sms.txt': file(SMS_TXT, 0o640, 'analyst', 'analyst', 'Mar 11 15:12'),
     '/home/analyst/evidence/dns.log': file(DNS_LOG, 0o640, 'analyst', 'analyst', 'Mar 12 08:50'),
+    '/home/analyst/evidence/intel-bulletin.txt': file(INTEL_TXT, 0o640, 'analyst', 'analyst', 'Mar 12 08:35'),
     '/home/analyst/evidence/dhcp-leases.csv': file(DHCP_LEASES, 0o640, 'analyst', 'analyst', 'Mar 12 08:50'),
     '/var/lib': dir(),
     '/var/lib/dhcp': dir(),
@@ -2162,4 +2184,4 @@ export function sha256Hex(text) {
 }
 
 /** The lab's data files, so lessons can hand the same evidence to Python with %% file blocks. */
-export const LAB_FILES = { 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES };
+export const LAB_FILES = { 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT };
