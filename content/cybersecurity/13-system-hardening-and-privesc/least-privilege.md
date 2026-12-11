@@ -1,11 +1,11 @@
 ---
 title: "Least Privilege: Who Can Become Root?"
 ---
-By Thursday afternoon the assessment has found most of what is wrong with the shop server. Tunde asks a question that sounds simple: "If someone gets into one account on that server, how far can they get?"
+The assessment has now found most of what is wrong with the shop server. Tunde asks a question that sounds simple: "If someone gets into one account on that server, how far can they get?"
 
 On Linux the answer is a question about **root**, the account that can do anything. Every way to become root is a door to the whole server. **Hardening** means closing the doors that nobody needs and narrowing the ones that stay open, so each person, program and scheduled job has only the power its job needs. That idea, **least privilege**, is the one from Module 11, now applied to a machine.
 
-This module plans the fixes and the checks that prove them. Chidi will make the changes himself, and only once the incident response in Module 14 says the server can be touched: changing it now could destroy evidence and warn the attacker, who is still logged in. Your lab account can read most of the system but change nothing, which is itself least privilege.
+This module plans the fixes and the checks that prove them. Chidi will make the changes himself, and only once the incident response in Module 14 says the server can be touched: changing it while the attacker is still connected could destroy evidence or warn them. Your lab account can read most of the system but change nothing, which is itself least privilege.
 
 ## Every road to root
 
