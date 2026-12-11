@@ -1,43 +1,44 @@
 {
-  "title": "Capstone: Authorized Security Engagement",
-  "summary": "Combine every skill from the course\u2014scoping, auditing, log correlation, remediation verification, and executive reporting\u2014into a final capstone.",
+  "title": "Capstone: An Authorised Security Engagement",
+  "summary": "Finish the TundeMart engagement like a professional: turn a fortnight of notes into rated findings, decide which incidents are connected and how strongly, write one page for Tunde and exact findings for Chidi, then retest every fix under a new letter, close the job cleanly and plan your next step in security.",
   "line": "operations",
   "level": "advanced",
   "outcomes": [
-    "Plan and execute a structured, authorized security assessment",
-    "Correlate findings across network, web, crypto, and host layers",
-    "Write concise executive summaries and actionable technical remediation steps",
-    "Verify every fix automatically with a repeatable regression suite"
+    "Sort notes into findings, observations and incidents, rate each finding by likelihood and impact, and plan the remaining hours",
+    "Connect incidents through shared evidence, say how strong each link is, and weigh competing explanations",
+    "Write a plain one-page executive summary and technical findings with evidence, a fix and a check, with secrets redacted",
+    "Retest fixes with checks proven to fail, sort results into fixed, still open, broken by the change and still works, and close the engagement",
+    "Choose a direction in security and keep practising legally, only ever with written permission"
   ],
   "lessons": [
     {
       "id": "planning-assessment",
-      "title": "Planning an Authorized Assessment",
-      "summary": "Assemble scope, contacts, testing window, and rollback rules before day one.",
-      "minutes": 15
+      "title": "Planning the Finish: From Notes to Findings",
+      "summary": "Map the week to the four phases of a test, sort notes into findings, rate them, check the evidence, plan the last 14 hours and audit your own conduct.",
+      "minutes": 25
     },
     {
       "id": "correlating-multi-layer",
-      "title": "Correlating Multi-Layer Findings",
-      "summary": "Connect how small weaknesses chain together across layers.",
-      "minutes": 18
+      "title": "One Story or Five? Connecting the Fortnight",
+      "summary": "Build one timeline, group addresses by network, rate the links between incidents, test competing explanations and list what cannot be known.",
+      "minutes": 24
     },
     {
       "id": "executive-and-technical-reports",
-      "title": "Writing Executive & Technical Reports",
-      "summary": "Communicate business risk clearly to leaders and exact fixes to engineers.",
-      "minutes": 18
+      "title": "Two Readers: The Report for Tunde and for Chidi",
+      "summary": "Work the numbers out from the evidence, write Tunde's page in plain words, list the findings for Chidi, redact secrets and deliver the report safely.",
+      "minutes": 25
     },
     {
       "id": "verifying-fixes",
-      "title": "Verifying Fixes & Regression Checks",
-      "summary": "Re-test every remediated control and turn it into an automated check.",
-      "minutes": 15
+      "title": "Proving the Fixes, Closing the Job and What Comes Next",
+      "summary": "Retest under a new letter with checks proven to fail, catch a fix that broke something, leave nothing behind, keep checking weekly and choose your next step.",
+      "minutes": 27
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Final Audit",
-  "gameSummary": "Run a multi-stage simulated security audit and verify every remediation check.",
+  "gameSummary": "Check targets against the scope and the window, rate risks, group addresses by network, redact secrets, build the findings table, follow the links between incidents, sort retest results and write the close-out summary that ends the engagement.",
   "cheatsheet": "cheatsheet.md"
 }
