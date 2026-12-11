@@ -60,6 +60,57 @@ const ADMIN_LOG = `10.10.0.12 - - [04/Mar/2026:13:58:02 +0100] "GET /login HTTP/
 10.10.0.12 - - [04/Mar/2026:15:20:13 +0100] "GET /admin/products HTTP/1.1" 200 8840 "https://shop.tundemart.internal/admin/products" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
 `;
 
+const ORDERS_LOG = `2026-03-01 21:02:17 view_order user=3388 order=10471 owner=3388 status=200 ip=198.51.100.140
+2026-03-01 21:15:40 view_order user=9 order=10474 owner=4102 status=200 ip=10.10.0.14
+2026-03-01 21:15:52 view_order user=9 order=10475 owner=2210 status=200 ip=10.10.0.14
+2026-03-01 21:16:05 view_order user=9 order=10476 owner=1866 status=200 ip=10.10.0.14
+2026-03-01 21:40:03 view_order user=4102 order=10474 owner=4102 status=200 ip=198.51.100.152
+2026-03-01 22:05:11 view_order user=2210 order=10475 owner=2210 status=200 ip=198.51.100.31
+2026-03-01 22:31:40 signup user=5127 ip=203.0.113.62
+2026-03-01 22:31:58 login user=5127 ip=203.0.113.62
+2026-03-01 22:34:10 view_order user=5127 order=10463 owner=2954 status=200 ip=203.0.113.62
+2026-03-01 22:34:12 view_order user=5127 order=10464 owner=3017 status=200 ip=203.0.113.62
+2026-03-01 22:34:14 view_order user=5127 order=10465 owner=1188 status=200 ip=203.0.113.62
+2026-03-01 22:34:16 view_order user=5127 order=10466 owner=4410 status=200 ip=203.0.113.62
+2026-03-01 22:34:18 view_order user=5127 order=10467 owner=1207 status=200 ip=203.0.113.62
+2026-03-01 22:34:20 view_order user=5127 order=10468 owner=2954 status=200 ip=203.0.113.62
+2026-03-01 22:34:22 view_order user=5127 order=10469 owner=3702 status=200 ip=203.0.113.62
+2026-03-01 22:34:24 view_order user=5127 order=10470 owner=2861 status=200 ip=203.0.113.62
+2026-03-01 22:34:26 view_order user=5127 order=10471 owner=3388 status=200 ip=203.0.113.62
+2026-03-01 22:34:28 view_order user=5127 order=10472 owner=4977 status=200 ip=203.0.113.62
+2026-03-01 22:34:30 view_order user=5127 order=10473 owner=1530 status=200 ip=203.0.113.62
+2026-03-01 22:34:32 view_order user=5127 order=10474 owner=4102 status=200 ip=203.0.113.62
+2026-03-01 22:34:34 view_order user=5127 order=10475 owner=2210 status=200 ip=203.0.113.62
+2026-03-01 22:34:36 view_order user=5127 order=10476 owner=1866 status=200 ip=203.0.113.62
+2026-03-01 22:34:38 view_order user=5127 order=10477 owner=3145 status=200 ip=203.0.113.62
+2026-03-01 22:34:40 view_order user=5127 order=10478 owner=4021 status=200 ip=203.0.113.62
+2026-03-01 22:34:42 view_order user=5127 order=10479 owner=2689 status=200 ip=203.0.113.62
+2026-03-01 22:34:44 view_order user=5127 order=10480 owner=3920 status=200 ip=203.0.113.62
+2026-03-01 22:34:46 view_order user=5127 order=10481 owner=1745 status=200 ip=203.0.113.62
+2026-03-01 22:34:48 view_order user=5127 order=10482 owner=4458 status=200 ip=203.0.113.62
+2026-03-01 22:34:50 view_order user=5127 order=10483 owner=- status=404 ip=203.0.113.62
+2026-03-01 22:34:52 view_order user=5127 order=10484 owner=- status=404 ip=203.0.113.62
+2026-03-01 22:34:54 view_order user=5127 order=10485 owner=- status=404 ip=203.0.113.62
+2026-03-01 22:52:30 view_order user=1866 order=10476 owner=1866 status=200 ip=198.51.100.9
+`;
+
+const TEST_ACCOUNTS = `Test accounts for the assessment (created by Zainab, 11 March 2026)
+Use these for access-control tests. Never use a real customer's account.
+
+account  user  order  shop cookie         staging cookie
+test-a   5301  10561  session=9d41c07be2  session=e3b8a1c94f2d7065b1a8c3e9d4f70a62
+test-b   5302  10562  session=6e0f3a58c4  session=58c0d2e7a19b4f63e8d1c7a2b9f40e15
+`;
+
+// The two test customers' orders. Order numbers 10001 to 10560 belong to real customers.
+const TEST_ORDERS = {
+  10561: { customer_id: 5301, name: 'Test Account A', phone: '0800 555 0101', address: '1 Test Street, Ikeja, Lagos', items: ['Honey beans (2 kg)'], total: 4200 },
+  10562: { customer_id: 5302, name: 'Test Account B', phone: '0800 555 0102', address: '2 Test Street, Yaba, Lagos', items: ['Yellow garri (5 kg)'], total: 6800 },
+};
+const SHOP_TEST_SESSIONS = { '9d41c07be2': 5301, '6e0f3a58c4': 5302 };
+const STAGING_TEST_SESSIONS = { e3b8a1c94f2d7065b1a8c3e9d4f70a62: 5301, '58c0d2e7a19b4f63e8d1c7a2b9f40e15': 5302 };
+const orderJson = (n, o) => `{"order": ${n}, "customer_id": ${o.customer_id}, "name": "${o.name}", "phone": "${o.phone}", "address": "${o.address}", "items": [${o.items.map((i) => `"${i}"`).join(', ')}], "total_naira": ${o.total}}\n`;
+
 const ALERTS_JSON = `[
   {"id": "A-1001", "time": "09:02:14", "rule": "SSH brute force", "host": "web01", "src": "203.0.113.45", "severity": "medium"},
   {"id": "A-1002", "time": "09:03:12", "rule": "Sensitive file served", "host": "web01", "src": "203.0.113.45", "severity": "high"},
@@ -453,10 +504,12 @@ function labFs() {
     '/home/analyst/scope.txt': file(SCOPE_TXT, 0o640, 'analyst', 'analyst', 'Mar 10 16:05'),
     '/home/analyst/roe.txt': file(ROE_TXT, 0o640, 'analyst', 'analyst', 'Mar 10 16:05'),
     '/home/analyst/notes.txt': file(NOTES_TXT, 0o640, 'analyst', 'analyst', 'Mar 12 09:20'),
+    '/home/analyst/test-accounts.txt': file(TEST_ACCOUNTS, 0o640, 'analyst', 'analyst', 'Mar 11 17:30'),
     '/home/analyst/evidence': dir(0o750, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/auth.log': file(AUTH_LOG, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/access.log': file(ACCESS_LOG, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/admin-2026-03-04.log': file(ADMIN_LOG, 0o640, 'analyst', 'analyst', 'Mar  5 10:12'),
+    '/home/analyst/evidence/orders-api.log': file(ORDERS_LOG, 0o640, 'analyst', 'analyst', 'Mar  2 11:40'),
     '/home/analyst/evidence/alerts.json': file(ALERTS_JSON, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/flows.csv': file(FLOWS_CSV, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/inventory.csv': file(INVENTORY_CSV, 0o640, 'analyst', 'analyst', 'Mar 11 11:02'),
@@ -2370,6 +2423,23 @@ function httpResponse(sh, t, u, method, reqHeaders = [], body = '') {
     return readOnly ? mk(200, 'OK', base, hardened ? STAGING_LOGIN : SHOP_LOGIN) : notAllowed();
   }
   if (!readOnly) return notAllowed();
+  const orderPath = path.match(/^\/api\/orders\/(\d+)$/);
+  if (orderPath) {
+    // The live shop checks only that someone is signed in; staging also checks that the order is theirs.
+    const n = Number(orderPath[1]);
+    const sessions = hardened ? STAGING_TEST_SESSIONS : SHOP_TEST_SESSIONS;
+    const sid = (cookieSent.match(/(?:^|;\s*)session=([0-9a-f]+)/) || [])[1];
+    const user = sessions[sid];
+    if (!user) return json(401, 'Unauthorized', '{"error": "sign in first"}\n');
+    const order = TEST_ORDERS[n];
+    if (hardened) {
+      if (!order || order.customer_id !== user) return json(404, 'Not Found', '{"error": "no such order"}\n');
+      return json(200, 'OK', orderJson(n, order));
+    }
+    if (order) return json(200, 'OK', orderJson(n, order));
+    if (n >= 10001 && n <= 10560) return { stop: `The shop would have answered 200 with order ${n}: a real customer's name, phone number and delivery address. Rule 5 says stop at personal data, so do not request real customers' orders. Prove the flaw with your two test accounts instead (see ~/test-accounts.txt), and tell Zainab.` };
+    return json(404, 'Not Found', '{"error": "no such order"}\n');
+  }
   if (path === '/') return mk(200, 'OK', base, SHOP_HOME);
   if (path === '/account') return mk(302, 'Found', [base[0], ['Content-Type', 'text/html'], ['Location', '/login']], '');
   if (path === '/robots.txt') return mk(200, 'OK', [base[0], ['Content-Type', 'text/plain']], ROBOTS);
@@ -2555,4 +2625,4 @@ function sha256Bytes(bytes) {
 }
 
 /** The lab's data files, so lessons can hand the same evidence to Python with %% file blocks. */
-export const LAB_FILES = { 'scope.txt': SCOPE_TXT, 'roe.txt': ROE_TXT, 'ct-search.txt': CT_SEARCH, 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'admin-2026-03-04.log': ADMIN_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };
+export const LAB_FILES = { 'scope.txt': SCOPE_TXT, 'roe.txt': ROE_TXT, 'ct-search.txt': CT_SEARCH, 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'admin-2026-03-04.log': ADMIN_LOG, 'orders-api.log': ORDERS_LOG, 'test-accounts.txt': TEST_ACCOUNTS, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };

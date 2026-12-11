@@ -233,7 +233,7 @@ curl -i https://staging.tundemart.internal/api/products?id=99
 curl -i "https://staging.tundemart.internal/api/products?id=3%20OR%201=1"
 ```
 
-Every answer matches the Python version: 200, 200, 404 and 400. Once Chidi deploys on Tuesday, you run the same four requests against the live shop, and only then does the finding move to "fixed" in Module 8's plan.
+Every answer matches the Python version: 200, 200, 404 and 400. Once Chidi deploys on Tuesday, you run the same four requests against the live shop, and only then does the finding move to "fixed" in Module 8's plan. Tuesday is after your testing window, so Zainab first adds a re-test day to your signed permission: a re-test is still a test.
 
 ## Your turn
 
