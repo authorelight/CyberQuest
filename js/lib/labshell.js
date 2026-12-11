@@ -48,6 +48,18 @@ const ACCESS_LOG = `10.10.0.7 - - [12/Mar/2026:09:00:02 +0100] "GET / HTTP/1.1" 
 10.10.0.9 - - [12/Mar/2026:09:08:30 +0100] "POST /login HTTP/1.1" 302 0 "-" "Mozilla/5.0 (Android 14)"
 `;
 
+const ADMIN_LOG = `10.10.0.12 - - [04/Mar/2026:13:58:02 +0100] "GET /login HTTP/1.1" 200 3011 "-" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:13:58:21 +0100] "POST /login HTTP/1.1" 302 0 "https://shop.tundemart.internal/login" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:13:58:22 +0100] "GET /admin/products HTTP/1.1" 200 8840 "https://shop.tundemart.internal/login" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:14:03:45 +0100] "POST /admin/products/3/price HTTP/1.1" 302 0 "https://shop.tundemart.internal/admin/products" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:14:03:46 +0100] "GET /admin/products HTTP/1.1" 200 8840 "https://shop.tundemart.internal/admin/products" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:14:21:07 +0100] "POST /admin/products/7/price HTTP/1.1" 302 0 "https://rice-prices-ng.example/" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:14:21:08 +0100] "GET /admin/products HTTP/1.1" 200 8840 "https://rice-prices-ng.example/" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:15:19:40 +0100] "GET /admin/products HTTP/1.1" 200 8840 "-" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:15:20:12 +0100] "POST /admin/products/7/price HTTP/1.1" 302 0 "https://shop.tundemart.internal/admin/products" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+10.10.0.12 - - [04/Mar/2026:15:20:13 +0100] "GET /admin/products HTTP/1.1" 200 8840 "https://shop.tundemart.internal/admin/products" "Mozilla/5.0 (Android 14; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"
+`;
+
 const ALERTS_JSON = `[
   {"id": "A-1001", "time": "09:02:14", "rule": "SSH brute force", "host": "web01", "src": "203.0.113.45", "severity": "medium"},
   {"id": "A-1002", "time": "09:03:12", "rule": "Sensitive file served", "host": "web01", "src": "203.0.113.45", "severity": "high"},
@@ -354,6 +366,16 @@ const SHOP_LOGIN = `<!doctype html>
 </body></html>
 `;
 
+// Staging's login form carries a hidden anti-forgery token tied to staging's session cookie (Module 10).
+const STAGING_CSRF = 'HQBD-Qak9acSs4dQoL5rY7Mp56wtZ1gL';
+const STAGING_LOGIN = SHOP_LOGIN.replace('<form method="post" action="/login">\n', `<form method="post" action="/login">\n  <input type="hidden" name="csrf_token" value="${STAGING_CSRF}">\n`);
+const CSRF_FAILED = `<!doctype html>
+<html><head><title>403 Forbidden</title></head>
+<body><h1>403 Forbidden</h1>
+<p>CSRF check failed: the form token is missing or does not match your session.</p>
+</body></html>
+`;
+
 const LOGIN_FAILED = `<!doctype html>
 <html><head><title>TundeMart staff login</title></head>
 <body><h1>Staff login</h1>
@@ -434,6 +456,7 @@ function labFs() {
     '/home/analyst/evidence': dir(0o750, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/auth.log': file(AUTH_LOG, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/access.log': file(ACCESS_LOG, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
+    '/home/analyst/evidence/admin-2026-03-04.log': file(ADMIN_LOG, 0o640, 'analyst', 'analyst', 'Mar  5 10:12'),
     '/home/analyst/evidence/alerts.json': file(ALERTS_JSON, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/flows.csv': file(FLOWS_CSV, 0o640, 'analyst', 'analyst', 'Mar 12 09:30'),
     '/home/analyst/evidence/inventory.csv': file(INVENTORY_CSV, 0o640, 'analyst', 'analyst', 'Mar 11 11:02'),
@@ -2036,7 +2059,7 @@ function curlCmd({ sh, args }) {
     if (!u) return fail(`curl: (3) URL rejected: Malformed input to a URL function`);
     const t = lookupTarget(sh, u.host, 'curl');
     if (t.block) return result('', t.block.stderr.replace(/^ping/, 'curl'), 6);
-    const res = httpResponse(sh, t, u, method, reqHeaders);
+    const res = httpResponse(sh, t, u, method, reqHeaders, method === 'POST' ? data || '' : '');
     if (res.refused) return fail(`curl: (7) Failed to connect to ${u.host} port ${u.port} after 1 ms: Couldn't connect to server`, 7);
     if (res.stop) return result('', NOTE + res.stop + '\n', 1);
     const headText = `HTTP/1.1 ${res.status} ${res.reason}\n` + res.headers.map((h) => `${h[0]}: ${h[1]}`).join('\n') + '\n';
@@ -2258,7 +2281,7 @@ const PUBLIC_PAGES = {
 `,
 };
 
-function httpResponse(sh, t, u, method, reqHeaders = []) {
+function httpResponse(sh, t, u, method, reqHeaders = [], body = '') {
   const date = ['Date', 'Thu, 12 Mar 2026 08:15:42 GMT'];
   const mk = (status, reason, headers, body) => {
     const b = method === 'HEAD' ? '' : body;
@@ -2316,7 +2339,7 @@ function httpResponse(sh, t, u, method, reqHeaders = []) {
     }
     if (!readOnly) return json(405, 'Method Not Allowed', '{"error": "method not allowed"}\n', [['Allow', 'GET, HEAD, OPTIONS'], ...cors]);
     const id = q.id ?? '';
-    const items = { 1: ['Ofada rice (5 kg)', 9500], 2: ['Honey beans (2 kg)', 4200], 3: ['Yellow garri (5 kg)', 6800], 4: ['Basmati rice (5 kg)', 12500], 5: ["Mama's Kitchen palm oil (1 L)", 3100] };
+    const items = { 1: ['Ofada rice (5 kg)', 9500], 2: ['Honey beans (2 kg)', 4200], 3: ['Yellow garri (5 kg)', 6800], 4: ['Basmati rice (5 kg)', 12500], 5: ["Mama's Kitchen palm oil (1 L)", 3100], 6: ['Groundnut oil (1 L)', 3600], 7: ['Long grain rice (50 kg)', 78000] };
     if (/^\d+$/.test(id)) {
       const item = items[id];
       if (!item) return json(404, 'Not Found', '{"error": "no product with that id"}\n', cors);
@@ -2335,8 +2358,16 @@ function httpResponse(sh, t, u, method, reqHeaders = []) {
     return json(500, 'Internal Server Error', `{"error": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '${id.replace(/"/g, '\\"')}' at line 1"}\n`, cors);
   }
   if (path === '/login') {
-    if (method === 'POST') return mk(200, 'OK', base, LOGIN_FAILED);
-    return readOnly ? mk(200, 'OK', base, SHOP_LOGIN) : notAllowed();
+    if (method === 'POST') {
+      // Staging refuses a login post unless it carries the form's token and the session cookie the token belongs to.
+      if (hardened) {
+        const form = decodeQuery(body);
+        const ownSession = /(^|;\s*)session=7c1f9e04a2b86d35f0e1c7a9b4d25e68(;|$)/.test(cookieSent);
+        if (form.csrf_token !== STAGING_CSRF || !ownSession) return mk(403, 'Forbidden', base, CSRF_FAILED);
+      }
+      return mk(200, 'OK', base, LOGIN_FAILED);
+    }
+    return readOnly ? mk(200, 'OK', base, hardened ? STAGING_LOGIN : SHOP_LOGIN) : notAllowed();
   }
   if (!readOnly) return notAllowed();
   if (path === '/') return mk(200, 'OK', base, SHOP_HOME);
@@ -2524,4 +2555,4 @@ function sha256Bytes(bytes) {
 }
 
 /** The lab's data files, so lessons can hand the same evidence to Python with %% file blocks. */
-export const LAB_FILES = { 'scope.txt': SCOPE_TXT, 'roe.txt': ROE_TXT, 'ct-search.txt': CT_SEARCH, 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };
+export const LAB_FILES = { 'scope.txt': SCOPE_TXT, 'roe.txt': ROE_TXT, 'ct-search.txt': CT_SEARCH, 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'admin-2026-03-04.log': ADMIN_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };
