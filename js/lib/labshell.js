@@ -244,11 +244,74 @@ const NGINX_SITE = `server {
     server_name shop.tundemart.internal;
     server_tokens on;
     root /var/www/html;
+    ssl_certificate /etc/ssl/certs/shop.crt;
+    ssl_certificate_key /etc/ssl/private/shop.key;
     ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
     location / {
         try_files $uri $uri/ =404;
     }
 }
+`;
+
+// A real certificate chain (the shop's certificate, then the internal CA's), generated for the lab
+// with the same names and dates that openssl s_client reports for 10.10.0.21.
+const SHOP_CRT = `-----BEGIN CERTIFICATE-----
+MIIEXzCCAkegAwIBAgIUcEAGWjGT0wXMhfNzMHMk5O5jnoMwDQYJKoZIhvcNAQEL
+BQAwRTELMAkGA1UEBhMCTkcxFjAUBgNVBAoMDVR1bmRlTWFydCBMdGQxHjAcBgNV
+BAMMFVR1bmRlTWFydCBJbnRlcm5hbCBDQTAeFw0yNTAzMjgwMDAwMDBaFw0yNjAz
+MjgyMzU5NTlaMCIxIDAeBgNVBAMMF3Nob3AudHVuZGVtYXJ0LmludGVybmFsMIIB
+IjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsSrn+lN175SvZM/hygrC4wYX
+0jauzLHlCKO26rHQgMpCz+3vay0FBWvdJL59RcQMdJOf6kYXkzDu3ITyeRpLWHXP
+9+J21V/kajFdbcfLf7C6VoPYxaFO6QkVqx2xFN8x5fg+x76/Jy7cGi93g2EMI6EV
+qRVZhGpxqqnBodREkvqlnKVcZZToMRtKUdoTTtpy1AWxeQsBx9UX/CCQPUIwXmXy
+QCm+CoBqUgItb0Mza4RgxhUbQ2tLcZ0CpKmrZt5AYs27mpCh3BB2AzgaTCM+rxjr
+dZMy1M+BCRpl9leEsCBASZKvZpgsmCTDa9kdt8QX4VhfW60TbC0KV25T6AMGYQID
+AQABo2owaDAiBgNVHREEGzAZghdzaG9wLnR1bmRlbWFydC5pbnRlcm5hbDAMBgNV
+HRMBAf8EAjAAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMB8GA1UdIwQYMBaAFIHx2Xp+
+3g/V77UmiN/9k81MPA6XMA0GCSqGSIb3DQEBCwUAA4ICAQB1OrDUm+3xXPGnOgqU
+Nu/MIJjvnbtEmJ1r4lqqmXX3EGu7+Fjjlw+mLOhJo93YFkGjnY0eJd6X/1p+Y4Rd
+mVqmxsZK0Xy+ULLGIEnqofOP8qUbY8ZK2u5HwRml0M0RFrCs3DXk63HoNzMd6E7a
+pRhsZfhCEv/eWbUrv8t7V/O5RJ9JOSkOUdxyLbZ05zaPNZBlYM70qMM+ejQ6NgAp
++C5SzQ/UGc+ZLSqYZ5MiUxagasoMPtfc8Hbt/70Jef8VRuVHutodaEeTCpbkJimG
+DjnI568ARP8tOR7sjTaFVTmymTjNkLZI1TXspei8cPU74WcJiHkH+GN3Ljd8Db+j
+Q3j+rBy9SUdE4eF9KrHiSmBS7szyZLWFaXauEcsUtuzRSCKPBlafKYyCuA4CGdvP
+bwCwfVwHUYI/d5k9F7YzEuUm41arDCdd5BocBDxEAnAMU2atqnXbHK+8102kFhIX
+4bM4Jf7bsHIzwyj2VLAefcICrxqaB9ZPqmLaK9eq7vb4Z9YhkVqLO0AgdKXjL32Y
+c5NuWHYM2Fo9qheaupMaTKytLtNe0FSyFW8PggdZ5jqwegjV+d+jkPefetvyizBq
+3ztlFWRV11aMiqrg/70A0nRS1PHVdXjuyO1ixPtfeZ6CoFqxedTUtDdAhUv9TqHO
+ns04KRKc+xNtHQ722q7QoZLx/A==
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+MIIFXTCCA0WgAwIBAgIUa9rBUqPlW3u8W32xw7jAsU2HACIwDQYJKoZIhvcNAQEL
+BQAwRTELMAkGA1UEBhMCTkcxFjAUBgNVBAoMDVR1bmRlTWFydCBMdGQxHjAcBgNV
+BAMMFVR1bmRlTWFydCBJbnRlcm5hbCBDQTAeFw0yNDAxMTAwMDAwMDBaFw0zNDAx
+MDkyMzU5NTlaMEUxCzAJBgNVBAYTAk5HMRYwFAYDVQQKDA1UdW5kZU1hcnQgTHRk
+MR4wHAYDVQQDDBVUdW5kZU1hcnQgSW50ZXJuYWwgQ0EwggIiMA0GCSqGSIb3DQEB
+AQUAA4ICDwAwggIKAoICAQDM6x24LshostaUDVK+S98x7VXmJijiLe2cGQbN49IE
+l04EJbwKMLYHfC7wftiDubX5bxnoazCuRmmIYVklezn/FHqaffjjhBKLSqgmNVc0
+jn21EKfz3vGhYsZtwUaiU3poxkZLwT8D/egHMsjRsvbcZGPn3AJuGKx/fw6nRPfy
+TYzn5g0NQw00ZFvSp5T3MGe0gVpp6Ak8IQkv1dcZRvY+toG6Jt3ka4xOgCbQXw42
++JZgBgy/NxMlIEkdvqAxSGxfKBX/pLsfsKZ1DLVC1MuFIrxf1UwpJG5SNUj9j1px
+Flg503YCQesovfM4K4wFIcEh0mjD/2LokgjmlT2xAUG3abxSp+VV/SoVUUQ+oUOu
+e/67AaE9v6FqkSNRLL85IS47LFLuJS99TwSsQvmpQrAHEf7fxmhL/PZi60Q6BFqM
+FBsW6rltOuq2tQaD0a7/e1OvhLCsRhnb+6HGcc0ZuuO1ju61GvZ2PO8xnsPGe7cC
+DSdjv1ssHAKj2YsRIyBVSqdEEwCk8pBDU0s1z94o/55ViRY6EwbuZR6vn157luHf
+A9Nlpp8rtie6HyeE9l7QwX9WGmjcaW1t0+E1i3ZHysIi+4Wv9XimaJTTxX8zHMdx
+20I39PIuIwQFZldcop8e8co+Ekw6qdZeMEZGuiLX0fh2ZAcwHePQJD0QF4mSO9eP
+DQIDAQABo0UwQzASBgNVHRMBAf8ECDAGAQH/AgEAMA4GA1UdDwEB/wQEAwIBBjAd
+BgNVHQ4EFgQUgfHZen7eD9XvtSaI3/2TzUw8DpcwDQYJKoZIhvcNAQELBQADggIB
+AC1cyXWcS8lZBkibtHLf3j2dEIKXxFMAzlH05ILNod6itSrDpES6SzG/OwW7w5Gh
+UU+4mPhHd0J2L4KzpqtqAKXZoLpMvXgXFYc6kUKB4BpRnVEIgWllN4626GUcIp04
+tOZCvOwgUcQqeh1QqlKnlqYZC320gIaJY5y56DZ1OLoHEp5zTZgRcgvP9CZARM9Y
+On9pB3zjP6ER8HyX6PLLkBgH1V74p42bUfVLq1S8RfE8oc0JeDFqixXHgdKhGNpr
+TMXfqUVg8h+bqmuKaBampnvRelWooB3ceB1+cNdFKHNqTI3Jroa0TXzmIZlE8DDr
+Xs7ln+Xx23/t6RsFWpch9znWQgO94dYu5E88NCtoFRQPaMCArn25uZvgDHCbELZ5
+b3fhAIYbgjnCArRECfj6jupeyC/lV3LM/BB9We/PmX3j5mAdNsrLC8+I0aAvVCaZ
+ePTAfqPYnW91xqpKTLtS3utaCQVIo5TbJCZzGw1nA4Sfc6Seu1CUQKrRyYHN7lFc
+W6bu0Iqh3Wl3xE/sOegEetaHnm38EQsOYX+nfOoqu9AyEKtijBhBAC/0R0mn4Kkq
+PRUo/VIcuu+8lApTnmQy2Th474qvLPRHqsbx3QTjCX5uRE76LnoRGdZRpf/HCwqo
+FlMD1Q2MC+U8zI31x6IPAg0GbZ3LjAclpAmJeGD17nQ9
+-----END CERTIFICATE-----
 `;
 
 const ROBOTS = `User-agent: *
@@ -394,6 +457,11 @@ function web01Fs() {
     '/etc/nginx': dir(),
     '/etc/nginx/sites-enabled': dir(),
     '/etc/nginx/sites-enabled/shop': file(NGINX_SITE),
+    '/etc/ssl': dir(),
+    '/etc/ssl/certs': dir(),
+    '/etc/ssl/certs/shop.crt': file(SHOP_CRT, 0o644, 'root', 'root', 'Mar 28  2025'),
+    '/etc/ssl/private': dir(0o710, 'root', 'ssl-cert', 'Mar 28  2025'),
+    '/etc/ssl/private/shop.key': { mode: 0o640, user: 'root', group: 'ssl-cert', size: 1704, date: 'Mar 28  2025' },
     '/usr/local/bin/backup.sh': file(BACKUP_SH, 0o777, 'root', 'root', 'Feb  2 11:30'),
     '/tmp/.cache': dir(0o777, 'chidi', 'chidi', 'Nov 20 16:40'),
     '/tmp/.cache/update.sh': file(UPDATE_SH, 0o777, 'chidi', 'chidi', 'Mar 12 09:09'),
@@ -537,6 +605,7 @@ const MAN = {
   host: 'ask DNS about a name (one line answers)',
   whois: 'look up who registered a domain or owns an address',
   curl: 'fetch a web page: curl -I url (headers only), curl -i url (headers and body)',
+  openssl: 'cryptography toolkit: openssl dgst -sha256 FILE (fingerprint; add -hmac KEY for a keyed one), openssl rand -hex 32 (random bytes), openssl s_client -connect HOST:443 -brief (TLS version and certificate)',
   nmap: 'scan an in-scope machine for open ports: nmap -sV shop.tundemart.internal',
   ssh: 'log in to another machine: ssh web01',
   tcpdump: 'watch network packets (needs sudo): sudo tcpdump -n -c 5',
@@ -552,7 +621,7 @@ const HELP = `Lab terminal commands (type man <command> for a short explanation)
   Files    pwd  ls  cd  cat  head  tail  file  find  chmod  chown  sha256sum  base64
   Text     grep  wc  sort  uniq  cut  awk  echo
   System   whoami  id  groups  hostname  uname  date  ps  ss  systemctl  last  w  history  clear
-  Network  ip  ifconfig  ping  traceroute  dig  nslookup  host  whois  curl  nmap  ssh  tcpdump
+  Network  ip  ifconfig  ping  traceroute  dig  nslookup  host  whois  curl  nmap  ssh  tcpdump  openssl
   Admin    sudo  ufw  apt  crontab
 Pipes work, for example: grep "Failed password" evidence/auth.log | wc -l
 Use the arrow keys to repeat earlier commands.
@@ -945,7 +1014,8 @@ const COMMANDS = {
         continue;
       }
       if (!node.d || flags.has('d')) {
-        files.push([t, node]);
+        if (!canEnter(m, path, user)) errs.push(`ls: cannot access '${t}': Permission denied`);
+        else files.push([t, node]);
         continue;
       }
       if (!canEnter(m, path, user) || !allowed(node, user, R)) {
@@ -1320,6 +1390,7 @@ Comment:   In a real investigation you would see the internet provider that owns
     return fail(`No match for "${q}".`);
   },
   curl: curlCmd,
+  openssl: opensslCmd,
   nmap: nmapCmd,
   ssh({ sh, args }) {
     const target = args.find((a) => !a.startsWith('-'));
@@ -1788,7 +1859,7 @@ function lookupTarget(sh, target, tool = 'ping') {
   if (ip === '127.0.0.1' || ip === HOSTS[sh.host].ip) return { ip, self: true };
   if (/^192\.0\.2\./.test(ip)) {
     if (PUBLIC_OK.has(name)) {
-      if (tool === 'curl') return { ip, public: true };
+      if (tool === 'curl' || tool === 'openssl') return { ip, public: true };
       return { block: result('', `${NOTE}${tool} refused: ${name} (${ip}) is outside 10.10.0.0/24, so scope.txt puts it out of scope for probing and scanning. Visiting the public website with curl, as any customer would, and looking up its public DNS records are fine.\n`, 1) };
     }
     return { block: result('', `${NOTE}${tool} refused: ${name} is not listed in scope.txt. Note it in your report instead of testing it.\n`, 1) };
@@ -1931,6 +2002,120 @@ function curlCmd({ sh, args }) {
     return result(earlier + (include ? headText + '\n' : '') + (discard ? '' : res.body));
   }
   return fail('curl: (47) Maximum (3) redirects followed', 47);
+}
+
+// TLS as each lab server offers it. The shop still accepts TLS 1.0 and 1.1 (nginx ssl_protocols).
+const INTERNAL_CA = 'C = NG, O = TundeMart Ltd, CN = TundeMart Internal CA';
+const CA_CERT = { s: INTERNAL_CA, i: INTERNAL_CA, key: 'rsaEncryption, 4096', sig: 'RSA-SHA256', from: 'Jan 10 00:00:00 2024 GMT', to: 'Jan  9 23:59:59 2034 GMT' };
+const TLS_SITES = {
+  '10.10.0.21': {
+    versions: ['TLSv1', 'TLSv1.1', 'TLSv1.2'],
+    chain: [{ s: 'CN = shop.tundemart.internal', i: INTERNAL_CA, key: 'rsaEncryption, 2048', sig: 'RSA-SHA256', from: 'Mar 28 00:00:00 2025 GMT', to: 'Mar 28 23:59:59 2026 GMT' }, CA_CERT],
+    bits: 2048,
+    sigType: 'RSA-PSS',
+  },
+  '10.10.0.22': {
+    versions: ['TLSv1.2', 'TLSv1.3'],
+    chain: [{ s: 'CN = staging.tundemart.internal', i: INTERNAL_CA, key: 'id-ecPublicKey, 256', sig: 'RSA-SHA256', from: 'Jan 15 00:00:00 2026 GMT', to: 'Jan 15 23:59:59 2027 GMT' }, CA_CERT],
+    bits: 256,
+    sigType: 'ECDSA',
+  },
+  public: {
+    versions: ['TLSv1.2', 'TLSv1.3'],
+    chain: [
+      { s: 'CN = tundemart.example', i: "C = US, O = Let's Encrypt, CN = R11", key: 'rsaEncryption, 2048', sig: 'RSA-SHA256', from: 'Feb  1 00:00:00 2026 GMT', to: 'May  2 23:59:59 2026 GMT' },
+      { s: "C = US, O = Let's Encrypt, CN = R11", i: 'C = US, O = Internet Security Research Group, CN = ISRG Root X1', key: 'rsaEncryption, 2048', sig: 'RSA-SHA256', from: 'Mar 13 00:00:00 2024 GMT', to: 'Mar 12 23:59:59 2027 GMT' },
+    ],
+    bits: 2048,
+    sigType: 'RSA-PSS',
+  },
+};
+const TLS_CIPHER = { 'TLSv1.3': 'TLS_AES_256_GCM_SHA384', 'TLSv1.2': 'ECDHE-RSA-AES256-GCM-SHA384', 'TLSv1.1': 'ECDHE-RSA-AES256-SHA', TLSv1: 'ECDHE-RSA-AES256-SHA' };
+
+function opensslCmd({ sh, m, args, user, stdin }) {
+  const sub = args[0];
+  const rest = args.slice(1);
+  if (!sub) return fail('usage: openssl COMMAND [options]. This lab knows: openssl version, openssl dgst, openssl rand, openssl s_client');
+  if (sub === 'version') return result('OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)\n');
+  if (sub === 'rand') {
+    const hex = rest.includes('-hex');
+    const b64 = rest.includes('-base64');
+    const n = Number(rest.filter((a) => !a.startsWith('-')).pop());
+    if (!Number.isInteger(n) || n < 1 || n > 1024) return fail('openssl rand: give a number of bytes from 1 to 1024, for example: openssl rand -hex 32');
+    if (!hex && !b64) return unsupported('openssl rand prints raw bytes unless you ask for text: use openssl rand -hex 32 or openssl rand -base64 32.');
+    const bytes = new Uint8Array(n);
+    globalThis.crypto.getRandomValues(bytes);
+    if (hex) return result(toHex(bytes) + '\n');
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return result((btoa(bin).match(/.{1,64}/g) || ['']).join('\n') + '\n');
+  }
+  if (sub === 'dgst') {
+    let key = null;
+    const files = [];
+    for (let i = 0; i < rest.length; i++) {
+      const a = rest[i];
+      if (a === '-sha256') continue;
+      if (a === '-hmac') key = rest[++i] ?? '';
+      else if (a.startsWith('-')) return unsupported(`openssl dgst ${a} is not available here. This lab knows openssl dgst -sha256 FILE, and -hmac KEY for a keyed fingerprint.`);
+      else files.push(a);
+    }
+    const name = key === null ? 'SHA2-256' : 'HMAC-SHA2-256';
+    const digest = (text) => (key === null ? sha256Hex(text) : hmacSha256Hex(key, text));
+    if (!files.length) return result(`${name}(stdin)= ${digest(stdin || '')}\n`);
+    let out = '';
+    const errs = [];
+    for (const f of files) {
+      const r = readFile(m, f, user, 'openssl dgst');
+      if (r.err) errs.push(r.err);
+      else out += `${name}(${f})= ${digest(r.text)}\n`;
+    }
+    return result(out, errs.length ? errs.join('\n') + '\n' : '', errs.length ? 1 : 0);
+  }
+  if (sub !== 's_client') return unsupported(`openssl ${sub} is not available here. This lab knows openssl version, openssl dgst, openssl rand and openssl s_client.`);
+  let target = null;
+  let want = null;
+  let brief = false;
+  let lowSecurity = false;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === '-connect') target = rest[++i] || '';
+    else if (a === '-servername') i++;
+    else if (a === '-brief') brief = true;
+    else if (a === '-cipher') lowSecurity = /@SECLEVEL=0/i.test(rest[++i] || '');
+    else if (a === '-showcerts' || a === '-quiet') continue;
+    else if (['-tls1', '-tls1_1', '-tls1_2', '-tls1_3'].includes(a)) want = { '-tls1': 'TLSv1', '-tls1_1': 'TLSv1.1', '-tls1_2': 'TLSv1.2', '-tls1_3': 'TLSv1.3' }[a];
+    else return unsupported(`openssl s_client ${a} is not available here. Try: openssl s_client -connect HOST:443 -brief, and add -tls1_2 (or -tls1_3, -tls1_1, -tls1) to ask for one TLS version.`);
+  }
+  if (!target) return unsupported('openssl s_client needs a server to talk to: openssl s_client -connect shop.tundemart.internal:443 -brief');
+  const mm = /^([^:]+):(\d+)$/.exec(target);
+  if (!mm) return fail(`s_client: -connect wants HOST:PORT, for example shop.tundemart.internal:443`);
+  const host = mm[1];
+  const port = Number(mm[2]);
+  const t = lookupTarget(sh, host, 'openssl');
+  if (t.block) return t.block;
+  if ((want === 'TLSv1' || want === 'TLSv1.1') && !lowSecurity) {
+    return result('', `40F7E1B2D57F0000:error:0A0000BF:SSL routines:tls_setup_handshake:no protocols available:../ssl/statem/statem_lib.c:104:\n${NOTE}OpenSSL 3 on this workstation refuses ${want === 'TLSv1' ? 'TLS 1.0' : 'TLS 1.1'} itself, because it is no longer safe. To test whether a server still accepts it, lower your own client's security level for this one test by adding: -cipher "DEFAULT:@SECLEVEL=0"\n`, 1);
+  }
+  let ip = t.ip;
+  if (t.self && sh.host === 'web01') ip = '10.10.0.21';
+  const site = t.public ? (port === 443 ? TLS_SITES.public : null) : TLS_SITES[ip] && port === 443 ? TLS_SITES[ip] : null;
+  const open = t.public ? port === 443 || port === 80 : (PORTS[ip] || []).some((p) => p[0] === port);
+  if (!open) return result('', `40C7D8A1E37F0000:error:8000006F:system library:BIO_connect:Connection refused:../crypto/bio/bio_sock2.c:114:calling connect()\nconnect:errno=111\n`, 1);
+  if (!site) return result('', `CONNECTED(00000003)\n40C7D8A1E37F0000:error:0A00010B:SSL routines:ssl3_get_record:wrong version number:../ssl/record/ssl3_record.c:354:\n---\nno peer certificate available\n---\n${NOTE}port ${port} answered, but not with TLS: it is a plain, unencrypted service.\n`, 1);
+  const version = want || site.versions[site.versions.length - 1];
+  if (!site.versions.includes(version)) {
+    return result('', `CONNECTED(00000003)\n40C7D8A1E37F0000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:../ssl/record/rec_layer_s3.c:1584:SSL alert number 70\n---\nno peer certificate available\n---\nNo client certificate CA names sent\n---\nSSL handshake has read 7 bytes and written ${version === 'TLSv1.3' ? 232 : 108} bytes\n---\nNew, (NONE), Cipher is (NONE)\n---\n${NOTE}${host} refused ${version.replace('TLSv1', 'TLS 1').replace(/^TLS 1$/, 'TLS 1.0')}: it does not offer that version.\n`, 1);
+  }
+  const cipher = TLS_CIPHER[version];
+  const old = version === 'TLSv1' || version === 'TLSv1.1';
+  const leaf = site.chain[0];
+  if (brief) {
+    return result(`CONNECTION ESTABLISHED\nProtocol version: ${version}\nCiphersuite: ${cipher}\nPeer certificate: ${leaf.s}\nHash used: ${old ? 'MD5-SHA1' : 'SHA256'}\nSignature type: ${old ? 'RSA' : site.sigType}\nVerification: OK\nServer Temp Key: X25519, 253 bits\nDONE\n`);
+  }
+  const depthLines = site.chain.map((c, i) => `depth=${i} ${c.s}\nverify return:1`).reverse().join('\n');
+  const chain = site.chain.map((c, i) => ` ${i} s:${c.s}\n   i:${c.i}\n   a:PKEY: ${c.key} (bit); sigalg: ${c.sig}\n   v:NotBefore: ${c.from}; NotAfter: ${c.to}`).join('\n');
+  return result(`CONNECTED(00000003)\n${depthLines}\n---\nCertificate chain\n${chain}\n---\nServer certificate\nsubject=${leaf.s}\nissuer=${leaf.i}\n---\nNo client certificate CA names sent\nPeer signing digest: ${old ? 'MD5-SHA1' : 'SHA256'}\nPeer signature type: ${old ? 'RSA' : site.sigType}\nServer Temp Key: X25519, 253 bits\n---\nSSL handshake has read 3215 bytes and written 412 bytes\nVerification: OK\n---\nNew, ${version}, Cipher is ${cipher}\nServer public key is ${site.bits} bit\nSecure Renegotiation IS ${version === 'TLSv1.3' ? 'NOT ' : ''}supported\n---\nSSL-Session:\n    Protocol  : ${version}\n    Cipher    : ${cipher}\n    Verify return code: 0 (ok)\n---\nDONE\n`);
 }
 
 function parseUrl(url) {
@@ -2129,13 +2314,35 @@ function fromBase64(s) {
 }
 
 export function sha256Hex(text) {
+  return toHex(sha256Bytes(utf8(text)));
+}
+
+const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+/** HMAC-SHA256 of text with a text key, as `openssl dgst -sha256 -hmac KEY` prints it. */
+export function hmacSha256Hex(key, text) {
+  let k = utf8(key);
+  if (k.length > 64) k = sha256Bytes(k);
+  const block = new Uint8Array(64);
+  block.set(k);
+  const pad = (byte) => block.map((b) => b ^ byte);
+  const msg = utf8(text);
+  const inner = new Uint8Array(64 + msg.length);
+  inner.set(pad(0x36));
+  inner.set(msg, 64);
+  const outer = new Uint8Array(64 + 32);
+  outer.set(pad(0x5c));
+  outer.set(sha256Bytes(inner), 64);
+  return toHex(sha256Bytes(outer));
+}
+
+function sha256Bytes(bytes) {
   const K = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
     0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
     0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
     0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
   ];
-  const bytes = utf8(text);
   const len = bytes.length;
   const withPad = new Uint8Array(((len + 9 + 63) >> 6) << 6);
   withPad.set(bytes);
@@ -2180,8 +2387,11 @@ export function sha256Hex(text) {
     H[6] = (H[6] + g) >>> 0;
     H[7] = (H[7] + h) >>> 0;
   }
-  return H.map((x) => x.toString(16).padStart(8, '0')).join('');
+  const out = new Uint8Array(32);
+  const ov = new DataView(out.buffer);
+  H.forEach((x, i) => ov.setUint32(i * 4, x));
+  return out;
 }
 
 /** The lab's data files, so lessons can hand the same evidence to Python with %% file blocks. */
-export const LAB_FILES = { 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT };
+export const LAB_FILES = { 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES, 'intel-bulletin.txt': INTEL_TXT, 'pos-update.bin': POS_UPDATE, 'pos-update-mirror.bin': POS_MIRROR };

@@ -1,43 +1,44 @@
 {
   "title": "Cryptography Basics",
-  "summary": "Apply cryptographic hashing, HMACs, symmetric vs. asymmetric encryption, and TLS/PKI concepts without falling for common pitfalls.",
+  "summary": "Learn the four tools behind almost every security system: fingerprints that prove data is unchanged, keys that hide it, signatures and certificates that prove who sent it, and TLS, which combines them all, along with the mistakes that quietly break them.",
   "line": "web-and-crypto",
   "level": "intermediate",
   "outcomes": [
-    "Distinguish hashing (integrity) from encryption (confidentiality) and encoding (Base64)",
-    "Compute and verify SHA-256 digests and HMAC signatures in Python",
-    "Explain symmetric (AES) vs. asymmetric (RSA/ECC) cryptography and TLS handshakes",
-    "Recognize common crypto pitfalls like unsalted hashes, ECB mode, and timing leaks"
+    "Use SHA-256 fingerprints to verify downloads and notice changed files",
+    "Tell encoding, encryption and hashing apart, and explain why keys must be random and kept out of files",
+    "Sign and check messages with HMAC, and compare secrets safely",
+    "Explain public and private keys, digital signatures and certificate chains in plain words",
+    "Check a server's TLS versions and certificate, and spot common cryptography mistakes"
   ],
   "lessons": [
     {
       "id": "hashing-and-integrity",
-      "title": "Hashing & Integrity",
-      "summary": "Use SHA-256 to detect even a single-bit change in a file or message.",
-      "minutes": 18
+      "title": "Fingerprints: Hashes and Integrity",
+      "summary": "Prove that a file is exactly what it should be, catch tampered downloads and notice files that change.",
+      "minutes": 25
     },
     {
       "id": "symmetric-encryption",
-      "title": "Symmetric Encryption & HMAC",
-      "summary": "Protect confidentiality with shared keys and authenticity with HMAC.",
-      "minutes": 18
+      "title": "Keys and Secrets: Encryption and HMAC",
+      "summary": "Tell encoding from encryption, see why keys must be random and secret, and sign messages with HMAC.",
+      "minutes": 25
     },
     {
       "id": "asymmetric-and-pki",
-      "title": "Asymmetric Keys & PKI",
-      "summary": "See how public/private key pairs solve key exchange and digital signatures.",
-      "minutes": 15
+      "title": "Public Keys, Signatures and Certificates",
+      "summary": "Learn how two strangers can trust each other: key pairs, digital signatures and chains of certificates.",
+      "minutes": 25
     },
     {
       "id": "tls-and-pitfalls",
-      "title": "TLS & Common Crypto Pitfalls",
-      "summary": "Avoid rolling your own crypto, weak randomness, and reused nonces.",
-      "minutes": 15
+      "title": "TLS and Common Crypto Mistakes",
+      "summary": "Inspect a server's TLS version and certificate, and learn the mistakes that quietly break cryptography.",
+      "minutes": 25
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Integrity Vault",
-  "gameSummary": "Verify SHA-256 digests, HMAC tags, and constant-time comparisons in Python.",
+  "gameSummary": "Build the checks of a cryptography reviewer: fingerprints, Base64, HMAC signatures, integrity baselines, certificate chains and a full TLS audit.",
   "cheatsheet": "cheatsheet.md"
 }
