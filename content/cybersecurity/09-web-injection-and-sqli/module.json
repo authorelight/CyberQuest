@@ -1,43 +1,44 @@
 {
-  "title": "Web Injection & SQLi Defense",
-  "summary": "Understand why mixing code and untrusted data causes injection, and eliminate SQL and command injection with parameterization.",
+  "title": "Web Injection and SQL Injection Defence",
+  "summary": "Find out why gluing outside text into code lets attackers rewrite it, then stop SQL, command, path and log injection with placeholders, argument lists, allowlists and layered defences.",
   "line": "assessment",
   "level": "intermediate",
   "outcomes": [
-    "Explain how string concatenation mixes code and untrusted data in SQL",
-    "Use parameterized queries in Python's sqlite3 to neutralize SQL injection",
-    "Prevent OS command injection by avoiding shell string interpolation",
-    "Enforce strict allowlist input validation at application boundaries"
+    "Explain how injection turns data into code, and recognise SQL injection attempts in web logs",
+    "Show an SQL injection on a practice database, then prevent it with parameterised queries",
+    "Choose table and column names safely with allowlists, since placeholders cannot hold them",
+    "Prevent command, path and log injection with argument lists, path checks and safe logging",
+    "Validate input with strict allowlists and add layers: least privilege, generic errors, alerts and tests"
   ],
   "lessons": [
     {
       "id": "why-injection-happens",
-      "title": "Why Injection Happens",
-      "summary": "See how concatenating untrusted text alters query structure.",
-      "minutes": 18
+      "title": "When Data Becomes Code",
+      "summary": "Decode the attacker's requests and watch SQL injection work on a practice copy of the shop's database.",
+      "minutes": 25
     },
     {
       "id": "parameterized-queries",
-      "title": "Parameterized Queries in SQLite",
-      "summary": "Run real in-memory SQLite queries safely using `?` placeholders.",
-      "minutes": 20
+      "title": "Placeholders: Keeping Data in Its Place",
+      "summary": "Review the shop's code and fix it with parameterised queries and allowlisted sorting.",
+      "minutes": 25
     },
     {
       "id": "command-boundaries",
-      "title": "Command & Template Boundaries",
-      "summary": "Prevent command injection by passing argument lists instead of shell strings.",
-      "minutes": 15
+      "title": "Commands, Paths and Logs",
+      "summary": "Apply the same rule to shell commands, file paths and log lines.",
+      "minutes": 25
     },
     {
       "id": "strict-input-validation",
-      "title": "Strict Input Validation",
-      "summary": "Combine parameterization with allowlist regexes for defense in depth.",
-      "minutes": 15
+      "title": "Checking Input and Building Layers",
+      "summary": "Validate input with allowlists, hide error details, limit the database account and test the fix.",
+      "minutes": 25
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Query Shield",
-  "gameSummary": "Build safe parameterized SQLite queries and strict input allowlists.",
+  "gameSummary": "Defend TundeMart's API level by level: decode probes, validate ids, write safe queries, allowlist sorting, keep paths inside their folder, then build the whole safe endpoint.",
   "cheatsheet": "cheatsheet.md"
 }

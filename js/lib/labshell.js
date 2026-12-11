@@ -2197,7 +2197,10 @@ function parseUrl(url) {
 function decodeQuery(q) {
   const out = {};
   for (const part of q.split('&').filter(Boolean)) {
-    const [k, v = ''] = part.split('=');
+    // Split at the first "=" only: a value such as "1=1" keeps its own "=".
+    const eq = part.indexOf('=');
+    const k = eq < 0 ? part : part.slice(0, eq);
+    const v = eq < 0 ? '' : part.slice(eq + 1);
     try {
       out[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' '));
     } catch {
@@ -2313,13 +2316,22 @@ function httpResponse(sh, t, u, method, reqHeaders = []) {
     }
     if (!readOnly) return json(405, 'Method Not Allowed', '{"error": "method not allowed"}\n', [['Allow', 'GET, HEAD, OPTIONS'], ...cors]);
     const id = q.id ?? '';
+    const items = { 1: ['Ofada rice (5 kg)', 9500], 2: ['Honey beans (2 kg)', 4200], 3: ['Yellow garri (5 kg)', 6800], 4: ['Basmati rice (5 kg)', 12500], 5: ["Mama's Kitchen palm oil (1 L)", 3100] };
     if (/^\d+$/.test(id)) {
-      const items = { 1: ['Ofada rice (5 kg)', 9500], 2: ['Honey beans (2 kg)', 4200], 3: ['Yellow garri (5 kg)', 6800] };
       const item = items[id];
       if (!item) return json(404, 'Not Found', '{"error": "no product with that id"}\n', cors);
       return json(200, 'OK', `{"id": ${id}, "name": "${item[0]}", "price_naira": ${item[1]}}\n`, cors);
     }
     if (hardened) return json(400, 'Bad Request', '{"error": "id must be a whole number"}\n', cors);
+    // The live shop glues the id into its SQL and returns the first matching row, so an
+    // always-true condition such as "3 OR 1=1" brings back the first product in the table.
+    const orCheck = id.match(/^\s*(\d+)\s+or\s+(\d+)\s*=\s*(\d+)\s*$/i);
+    if (orCheck) {
+      const pick = Number(orCheck[2]) === Number(orCheck[3]) ? '1' : String(Number(orCheck[1]));
+      const found = items[pick];
+      if (!found) return json(404, 'Not Found', '{"error": "no product with that id"}\n', cors);
+      return json(200, 'OK', `{"id": ${pick}, "name": "${found[0]}", "price_naira": ${found[1]}}\n`, cors);
+    }
     return json(500, 'Internal Server Error', `{"error": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '${id.replace(/"/g, '\\"')}' at line 1"}\n`, cors);
   }
   if (path === '/login') {
