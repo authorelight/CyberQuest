@@ -1,43 +1,44 @@
 {
-  "title": "HTTP & Web Anatomy",
-  "summary": "Dissect HTTP requests, status codes, security headers, cookies, and browser Same-Origin Policy.",
+  "title": "HTTP and Web Anatomy",
+  "summary": "Learn to read the conversation between a browser and a website: requests, methods and status codes, the headers that leak information or defend users, the cookies that keep people logged in, and the browser rules that keep one site out of another.",
   "line": "web-and-crypto",
   "level": "beginner",
   "outcomes": [
-    "Read HTTP request/response structures, methods, and status codes",
-    "Audit HTTP security headers (HSTS, CSP, X-Content-Type-Options)",
-    "Configure secure session cookie flags (HttpOnly, Secure, SameSite)",
-    "Explain Same-Origin Policy (SOP) and Cross-Origin Resource Sharing (CORS)"
+    "Read HTTP requests and responses, and explain what each method and status code family means",
+    "Audit a website's headers for information leaks and missing security headers",
+    "Explain how cookies and sessions keep users logged in, and check cookies for the HttpOnly, Secure and SameSite flags",
+    "Work out whether two URLs share an origin, and recognise a dangerous CORS configuration",
+    "Write small Python checks that turn HTTP responses into findings"
   ],
   "lessons": [
     {
       "id": "http-methods-and-status",
-      "title": "HTTP Methods & Status Codes",
-      "summary": "Understand GET vs. POST and what 2xx, 3xx, 4xx, and 5xx responses reveal.",
-      "minutes": 15
+      "title": "Requests, Responses and Status Codes",
+      "summary": "Read the plain-text conversation behind every web page: methods, URLs and what each status code tells you.",
+      "minutes": 25
     },
     {
       "id": "request-and-response-headers",
-      "title": "Request & Response Headers",
-      "summary": "Verify the browser security headers that harden web apps.",
-      "minutes": 18
+      "title": "Headers and Security Headers",
+      "summary": "Find the headers that leak information and the ones that tell the browser how to protect its user.",
+      "minutes": 25
     },
     {
       "id": "cookies-and-sessions",
-      "title": "Cookies & Sessions",
-      "summary": "Harden session cookies with HttpOnly, Secure, and SameSite flags.",
-      "minutes": 18
+      "title": "Cookies and Sessions",
+      "summary": "See how a website remembers who you are, why the session cookie is so valuable, and which flags protect it.",
+      "minutes": 25
     },
     {
       "id": "sop-and-cors",
-      "title": "Same-Origin Policy & CORS",
-      "summary": "Understand how browsers isolate websites by scheme, host, and port.",
-      "minutes": 15
+      "title": "Origins, the Same-Origin Policy and CORS",
+      "summary": "Learn the browser rule that keeps one website out of another, and how a careless CORS header breaks it.",
+      "minutes": 25
     }
   ],
   "quiz": "quiz.md",
   "game": "game.md",
   "gameTitle": "Header Inspector",
-  "gameSummary": "Audit HTTP headers, status codes, and cookie security flags in Python.",
+  "gameSummary": "Write the checks of a web security reviewer: status codes, URLs, headers, cookie flags and CORS decisions, ending with a full response audit.",
   "cheatsheet": "cheatsheet.md"
 }

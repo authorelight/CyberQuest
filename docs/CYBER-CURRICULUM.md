@@ -32,7 +32,7 @@ The cast:
 
 **A side thread, the day before.** On Wednesday 11 March a phishing text reached Chidi (`evidence/suspicious-sms.txt`). He forwarded it to the staff group chat at 15:14 as a warning, link and all. The router's DNS log (`evidence/dns.log`) shows the shared **dispatch tablet** (`10.10.0.14`, found through `evidence/dhcp-leases.csv`) looking up `tundemart-staff-login.example` at 15:20 and 16:05. The domain was registered on 9 March. Nobody yet knows whether a password was typed: Module 11 (passwords and MFA) and Module 14 (incident response) close this thread with password resets, MFA and a DNS block. Lesson point: warn with defanged links (`hxxp://tundemart-staff-login[.]example`).
 
-The weaknesses behind it, and others the learner finds on the way: an exposed `.env`, an SQL error on the product API, reflected input on `/search`, a former employee's live account, SSH open to the whole internet and allowing root and passwords, a world-writable cron script and backup script, MySQL and a forgotten Python web server open to everyone, outdated packages, old TLS versions, missing security headers and weak cookie flags. The **staging** server (`10.10.0.22`) is the "good" copy: hardened headers, safe cookies, input validation. Learners compare the two.
+The weaknesses behind it, and others the learner finds on the way: an exposed `.env`, an SQL error on the product API, reflected input on `/search`, a former employee's live account, SSH open to the whole internet and allowing root and passwords, a world-writable cron script and backup script, MySQL and a forgotten Python web server open to everyone, outdated packages, old TLS versions, missing security headers, weak cookie flags (short session IDs, no `HttpOnly`, `Secure` or `SameSite`) and a product API whose CORS settings let any website read it with the visitor's cookies. The **staging** server (`10.10.0.22`) is the "good" copy: hardened headers, safe cookies, input validation. Learners compare the two.
 
 ## 3. The lab
 
@@ -45,13 +45,13 @@ grep -c "Failed password" evidence/auth.log
 ```
 ````
 
-Every line is a suggested command (the first is typed in for the learner; each becomes a button). Add `host="web01"` to start on the shop's web server. The validator runs every suggested command and rejects ones the lab cannot do or that hit a missing file or an unknown host. Type `help` in any terminal for the command list.
+Every line is a suggested command (the first is typed in for the learner; each becomes a button). The lab's `curl` understands `-i`, `-I`, `-v`, `-s`, `-L`, `-X METHOD`, `-d DATA`, `-A AGENT`, `-H "Name: value"`, `-b "name=value"` and `-o /dev/null`, and the shop and staging answer methods, `Origin` headers, preflights and cookies the way real servers would. Add `host="web01"` to start on the shop's web server. The validator runs every suggested command and rejects ones the lab cannot do or that hit a missing file or an unknown host. Type `help` in any terminal for the command list.
 
 | Machine | Address | What is there |
 | --- | --- | --- |
 | `lab-ws` (start here) | `10.10.0.5` | `~/scope.txt`, `~/roe.txt`, `~/notes.txt`, `~/evidence/` (`auth.log`, `access.log`, `alerts.json`, `flows.csv`, `inventory.csv`, `ct-search.txt`, `suspicious-sms.txt`, `dns.log`, `dhcp-leases.csv`), `/var/lib/dhcp/dhclient.leases`, `~/downloads/` (`pos-update.bin`, its `.sha256`, and a tampered `pos-update-mirror.bin`) |
 | `web01` / `shop.tundemart.internal` | `10.10.0.21` | The shop server. Reach it with `ssh web01`, leave with `exit`. Planted findings: see section 2. `sudo` is allowed for `ufw`, `tcpdump` and `systemctl status` only. |
-| `staging.tundemart.internal` | `10.10.0.22` | Hardened copy of the shop (for `curl`, `nmap`) |
+| `staging.tundemart.internal` | `10.10.0.22` | Hardened copy of the shop (for `curl`, `nmap`): HTTP redirects to HTTPS, full security headers, safe cookies, an exact CORS allowlist (`https://www.tundemart.example`) and `400` instead of SQL errors. |
 | `db.tundemart.internal` | `10.10.0.31` | Database server (ports 22 and 3306) |
 | `files.tundemart.internal` | `10.10.0.41` | Old Windows file server (FTP, SMB, remote desktop) |
 | `pos`, `gw` | `10.10.0.50`, `10.10.0.1` | **Out of scope.** Active tools refuse them, and say why. |

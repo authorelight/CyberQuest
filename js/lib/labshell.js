@@ -253,6 +253,13 @@ const SHOP_LOGIN = `<!doctype html>
 </body></html>
 `;
 
+const LOGIN_FAILED = `<!doctype html>
+<html><head><title>TundeMart staff login</title></head>
+<body><h1>Staff login</h1>
+<p>Wrong user name or password.</p>
+</body></html>
+`;
+
 const PASSWD_WEB01 = `root:x:0:0:root:/root:/bin/bash
 daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
 www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
@@ -1824,6 +1831,10 @@ function curlCmd({ sh, args }) {
   let follow = false;
   let method = 'GET';
   let url = null;
+  let verbose = false;
+  let discard = false;
+  let data = null;
+  const reqHeaders = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (/^-[sSIiLkv]{2,}$/.test(a)) {
@@ -1831,34 +1842,71 @@ function curlCmd({ sh, args }) {
       if (a.includes('I')) head = true;
       if (a.includes('i')) include = true;
       if (a.includes('L')) follow = true;
+      if (a.includes('v')) verbose = true;
     } else if (a === '-I' || a === '--head') head = true;
+    else if (a === '-v' || a === '--verbose') verbose = true;
+    else if (a === '-o' || a === '--output') {
+      if (args[++i] !== '/dev/null') return unsupported('curl -o can only discard the page here: curl -o /dev/null URL. Saving downloads is turned off in this lab.');
+      discard = true;
+    }
     else if (a === '-i' || a === '--include') include = true;
     else if (a === '-L' || a === '--location') follow = true;
-    else if (a === '-s' || a === '-S' || a === '-k' || a === '-v' || a === '--silent') continue;
+    else if (a === '-s' || a === '-S' || a === '-k' || a === '--silent') continue;
     else if (a === '-X' || a === '--request') method = (args[++i] || 'GET').toUpperCase();
-    else if (a === '-A' || a === '-H' || a === '-d' || a === '--data') {
-      if (a === '-d' || a === '--data') method = method === 'GET' ? 'POST' : method;
-      i++;
+    else if (a === '-A' || a === '-H' || a === '--header' || a === '-d' || a === '--data' || a === '-b' || a === '--cookie') {
+      const value = args[++i] || '';
+      if (a === '-b' || a === '--cookie') {
+        if (!value.includes('=')) return unsupported('Without an "=", curl -b reads cookies from a file, which this lab does not keep. Send the cookie itself: curl -b "session=VALUE" URL.');
+        reqHeaders.push(['Cookie', value]);
+      } else if (a === '-d' || a === '--data') {
+        method = method === 'GET' ? 'POST' : method;
+        data = value;
+      } else if (a === '-A') reqHeaders.push(['User-Agent', value]);
+      else if (value.includes(':')) reqHeaders.push([value.slice(0, value.indexOf(':')).trim(), value.slice(value.indexOf(':') + 1).trim()]);
     } else if (a.startsWith('-')) return unsupported(`curl ${a} is not available here. Try curl URL, curl -I URL or curl -i URL.`);
     else url = a;
   }
   if (!url) return fail("curl: try 'curl --help' for more information");
   if (head) method = 'HEAD';
+  let earlier = '';
   for (let hop = 0; hop < 3; hop++) {
     const u = parseUrl(url);
     if (!u) return fail(`curl: (3) URL rejected: Malformed input to a URL function`);
     const t = lookupTarget(sh, u.host, 'curl');
     if (t.block) return result('', t.block.stderr.replace(/^ping/, 'curl'), 6);
-    const res = httpResponse(sh, t, u, method);
+    const res = httpResponse(sh, t, u, method, reqHeaders);
     if (res.refused) return fail(`curl: (7) Failed to connect to ${u.host} port ${u.port} after 1 ms: Couldn't connect to server`, 7);
     if (res.stop) return result('', NOTE + res.stop + '\n', 1);
+    const headText = `HTTP/1.1 ${res.status} ${res.reason}\n` + res.headers.map((h) => `${h[0]}: ${h[1]}`).join('\n') + '\n';
+    if (verbose) {
+      // A short version of curl -v: the connection, the request headers (>) and the response headers (<).
+      const ip = t.self ? HOSTS[sh.host].ip : t.ip;
+      const defaultPort = u.port === (u.scheme === 'https' ? 443 : 80);
+      const out = [`*   Trying ${ip}:${u.port}...`, `* Connected to ${u.host} (${ip}) port ${u.port}`];
+      if (u.scheme === 'https') out.push(ip === '10.10.0.21' ? '* SSL connection using TLSv1.2 / ECDHE-RSA-AES256-GCM-SHA384' : '* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384');
+      const ua = reqHeaders.find((h) => h[0].toLowerCase() === 'user-agent');
+      const sent = [`${method} ${u.path}${u.query ? '?' + u.query : ''} HTTP/1.1`, `Host: ${u.host}${defaultPort ? '' : ':' + u.port}`, `User-Agent: ${ua ? ua[1] : 'curl/8.5.0'}`, 'Accept: */*'];
+      for (const h of reqHeaders) if (h[0].toLowerCase() !== 'user-agent') sent.push(`${h[0]}: ${h[1]}`);
+      if (data !== null) sent.push('Content-Type: application/x-www-form-urlencoded', `Content-Length: ${utf8(data).length}`);
+      out.push(...sent.map((l) => '> ' + l), '>');
+      out.push(...headText.trimEnd().split('\n').map((l) => '< ' + l), '<');
+      earlier += out.join('\n') + '\n';
+      if (follow && res.status >= 300 && res.status < 400) {
+        const location = res.headers.find((h) => h[0] === 'Location')[1];
+        url = location.startsWith('/') ? `${u.scheme}://${u.host}${defaultPort ? '' : ':' + u.port}${location}` : location;
+        continue;
+      }
+      return result(earlier + (method === 'HEAD' || discard ? '' : res.body));
+    }
     if (follow && res.status >= 300 && res.status < 400) {
-      url = res.headers.find((h) => h[0] === 'Location')[1];
+      // Like the real curl -L, show each hop's headers when headers are asked for.
+      if (method === 'HEAD' || include) earlier += headText + '\n';
+      const location = res.headers.find((h) => h[0] === 'Location')[1];
+      url = location.startsWith('/') ? `${u.scheme}://${u.host}${u.port === (u.scheme === 'https' ? 443 : 80) ? '' : ':' + u.port}${location}` : location;
       continue;
     }
-    const headText = `HTTP/1.1 ${res.status} ${res.reason}\n` + res.headers.map((h) => `${h[0]}: ${h[1]}`).join('\n') + '\n';
-    if (method === 'HEAD') return result(headText + '\n');
-    return result((include ? headText + '\n' : '') + res.body);
+    if (method === 'HEAD') return result(earlier + headText + '\n');
+    return result(earlier + (include ? headText + '\n' : '') + (discard ? '' : res.body));
   }
   return fail('curl: (47) Maximum (3) redirects followed', 47);
 }
@@ -1885,7 +1933,7 @@ function decodeQuery(q) {
 
 const htmlEscape = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 
-function httpResponse(sh, t, u, method) {
+function httpResponse(sh, t, u, method, reqHeaders = []) {
   const date = ['Date', 'Thu, 12 Mar 2026 08:15:42 GMT'];
   const mk = (status, reason, headers, body) => {
     const b = method === 'HEAD' ? '' : body;
@@ -1916,32 +1964,51 @@ function httpResponse(sh, t, u, method) {
   if (!ports.includes(u.port)) return { refused: true };
   const hardened = ip === '10.10.0.22';
   if (ip !== '10.10.0.21' && !hardened) return { refused: true };
-  const base = hardened
-    ? [['Server', 'nginx'], ['Content-Type', 'text/html; charset=utf-8'], ['Set-Cookie', 'session=9b1d77c2e0; Path=/; HttpOnly; Secure; SameSite=Lax'], ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'], ['Content-Security-Policy', "default-src 'self'; script-src 'self'; frame-ancestors 'none'"], ['X-Frame-Options', 'DENY'], ['X-Content-Type-Options', 'nosniff'], ['Referrer-Policy', 'strict-origin-when-cross-origin']]
-    : [['Server', 'nginx/1.18.0 (Ubuntu)'], ['Content-Type', 'text/html; charset=utf-8'], ['Set-Cookie', 'session=4f2a9c1e7b; Path=/']];
-  const json = (status, reason, body) => mk(status, reason, [base[0], ['Content-Type', 'application/json'], ...base.slice(2).filter((h) => h[0] !== 'Set-Cookie')], body);
-  const path = u.path.replace(/\/+$/, '') || '/';
-  if (path === '/') return mk(200, 'OK', base, SHOP_HOME);
-  if (path === '/login') {
-    if (method === 'POST') return mk(302, 'Found', [...base, ['Location', '/account']], '');
-    return mk(200, 'OK', base, SHOP_LOGIN);
+  if (hardened && u.scheme === 'http') {
+    const to = `https://${u.host}${u.path}${u.query ? '?' + u.query : ''}`;
+    return mk(301, 'Moved Permanently', [['Server', 'nginx'], ['Content-Type', 'text/html'], ['Location', to]], '<html><body>301 Moved Permanently</body></html>\n');
   }
+  const base = hardened
+    ? [['Server', 'nginx'], ['Content-Type', 'text/html; charset=utf-8'], ['Set-Cookie', 'session=7c1f9e04a2b86d35f0e1c7a9b4d25e68; Path=/; HttpOnly; Secure; SameSite=Lax'], ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'], ['Content-Security-Policy', "default-src 'self'; script-src 'self'; frame-ancestors 'none'"], ['X-Frame-Options', 'DENY'], ['X-Content-Type-Options', 'nosniff'], ['Referrer-Policy', 'strict-origin-when-cross-origin']]
+    : [['Server', 'nginx/1.18.0 (Ubuntu)'], ['Content-Type', 'text/html; charset=utf-8'], ['Set-Cookie', 'session=4f2a9c1e7b; Path=/']];
+  const cookieSent = (reqHeaders.find((h) => h[0].toLowerCase() === 'cookie') || [])[1] || '';
+  if (/(^|;\s*)session=/.test(cookieSent)) base.splice(2, 1);
+  const json = (status, reason, body, extra = []) => mk(status, reason, [base[0], ['Content-Type', 'application/json'], ...extra, ...base.slice(2).filter((h) => h[0] !== 'Set-Cookie')], body);
+  const path = u.path.replace(/\/+$/, '') || '/';
+  const readOnly = method === 'GET' || method === 'HEAD';
+  const origin = (reqHeaders.find((h) => h[0].toLowerCase() === 'origin') || [])[1];
+  const notAllowed = () => mk(405, 'Not Allowed', [base[0], ['Content-Type', 'text/html']], '<html><body><h1>405 Not Allowed</h1></body></html>\n');
+  if (path === '/api/products') {
+    const cors = [];
+    if (origin && !hardened) cors.push(['Access-Control-Allow-Origin', origin], ['Access-Control-Allow-Credentials', 'true']);
+    if (origin && hardened && origin === 'https://www.tundemart.example') cors.push(['Access-Control-Allow-Origin', origin], ['Vary', 'Origin']);
+    if (method === 'OPTIONS') {
+      const preflight = cors.length ? [...cors, ['Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS']] : [];
+      return { status: 204, reason: 'No Content', headers: [base[0], date, ['Allow', 'GET, HEAD, OPTIONS'], ...preflight], body: '' };
+    }
+    if (!readOnly) return json(405, 'Method Not Allowed', '{"error": "method not allowed"}\n', [['Allow', 'GET, HEAD, OPTIONS'], ...cors]);
+    const id = q.id ?? '';
+    if (/^\d+$/.test(id)) {
+      const items = { 1: ['Ofada rice (5 kg)', 9500], 2: ['Honey beans (2 kg)', 4200], 3: ['Yellow garri (5 kg)', 6800] };
+      const item = items[id];
+      if (!item) return json(404, 'Not Found', '{"error": "no product with that id"}\n', cors);
+      return json(200, 'OK', `{"id": ${id}, "name": "${item[0]}", "price_naira": ${item[1]}}\n`, cors);
+    }
+    if (hardened) return json(400, 'Bad Request', '{"error": "id must be a whole number"}\n', cors);
+    return json(500, 'Internal Server Error', `{"error": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '${id.replace(/"/g, '\\"')}' at line 1"}\n`, cors);
+  }
+  if (path === '/login') {
+    if (method === 'POST') return mk(200, 'OK', base, LOGIN_FAILED);
+    return readOnly ? mk(200, 'OK', base, SHOP_LOGIN) : notAllowed();
+  }
+  if (!readOnly) return notAllowed();
+  if (path === '/') return mk(200, 'OK', base, SHOP_HOME);
+  if (path === '/account') return mk(302, 'Found', [base[0], ['Content-Type', 'text/html'], ['Location', '/login']], '');
   if (path === '/robots.txt') return mk(200, 'OK', [base[0], ['Content-Type', 'text/plain']], ROBOTS);
   if (path === '/admin') return mk(403, 'Forbidden', [base[0], ['Content-Type', 'text/html']], '<html><body><h1>403 Forbidden</h1></body></html>\n');
   if (path === '/.env') {
     if (hardened) return mk(404, 'Not Found', [base[0], ['Content-Type', 'text/html']], '<html><body><h1>404 Not Found</h1></body></html>\n');
     return mk(200, 'OK', [base[0], ['Content-Type', 'application/octet-stream']], ENV_FILE);
-  }
-  if (path === '/api/products') {
-    const id = q.id ?? '';
-    if (/^\d+$/.test(id)) {
-      const items = { 1: ['Ofada rice (5 kg)', 9500], 2: ['Honey beans (2 kg)', 4200], 3: ['Yellow garri (5 kg)', 6800] };
-      const item = items[id];
-      if (!item) return json(404, 'Not Found', '{"error": "no product with that id"}\n');
-      return json(200, 'OK', `{"id": ${id}, "name": "${item[0]}", "price_naira": ${item[1]}}\n`);
-    }
-    if (hardened) return json(400, 'Bad Request', '{"error": "id must be a whole number"}\n');
-    return json(500, 'Internal Server Error', `{"error": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '${id.replace(/"/g, '\\"')}' at line 1"}\n`);
   }
   if (path === '/search') {
     const term = q.q ?? '';
