@@ -134,6 +134,39 @@ Confirm your password at http://tundemart-staff-login.example/verify
 within 30 minutes to keep your account. IT Support
 `;
 
+const DNS_LOG = `time      client      type  name                           answer
+15:02:11  10.10.0.7   A     mail.tundemart.example         192.0.2.20
+15:09:48  10.10.0.12  A     www.tundemart.example          192.0.2.10
+15:14:40  10.10.0.9   A     tundemart.example              192.0.2.10
+15:20:52  10.10.0.14  A     tundemart-staff-login.example  203.0.113.80
+15:31:07  10.10.0.7   A     shop.tundemart.internal        10.10.0.21
+15:40:19  10.10.0.41  A     update.windows.example         192.0.2.70
+16:05:02  10.10.0.14  A     tundemart-staff-login.example  203.0.113.80
+16:30:45  10.10.0.9   A     fonts.cdn.example              192.0.2.60
+`;
+
+const DHCP_LEASES = `ip,mac,hostname,leased_at
+10.10.0.5,02:42:0a:0a:00:05,lab-ws,2026-03-12 08:05
+10.10.0.7,8c:85:90:1a:2b:3c,chidi-laptop,2026-03-11 08:40
+10.10.0.9,3c:22:fb:91:4e:07,amara-phone,2026-03-11 09:12
+10.10.0.12,a4:83:e7:55:10:9d,zainab-phone,2026-03-11 08:55
+10.10.0.14,f0:d5:bf:3a:77:21,dispatch-tablet,2026-03-11 07:30
+`;
+
+const DHCLIENT_LEASES = `lease {
+  interface "eth0";
+  fixed-address 10.10.0.5;
+  option subnet-mask 255.255.255.0;
+  option routers 10.10.0.1;
+  option domain-name-servers 10.10.0.1;
+  option domain-name "tundemart.internal";
+  option dhcp-lease-time 86400;
+  option dhcp-server-identifier 10.10.0.1;
+  renew 4 2026/03/12 20:05:11;
+  expire 5 2026/03/13 08:05:11;
+}
+`;
+
 const POS_UPDATE = `TundeMart POS companion app
 version 2.4.1, build 2026-03-01
 signed release for the shop counter tablets
@@ -296,6 +329,11 @@ function labFs() {
     '/home/analyst/evidence/inventory.csv': file(INVENTORY_CSV, 0o640, 'analyst', 'analyst', 'Mar 11 11:02'),
     '/home/analyst/evidence/ct-search.txt': file(CT_SEARCH, 0o640, 'analyst', 'analyst', 'Mar 11 11:40'),
     '/home/analyst/evidence/suspicious-sms.txt': file(SMS_TXT, 0o640, 'analyst', 'analyst', 'Mar 11 15:12'),
+    '/home/analyst/evidence/dns.log': file(DNS_LOG, 0o640, 'analyst', 'analyst', 'Mar 12 08:50'),
+    '/home/analyst/evidence/dhcp-leases.csv': file(DHCP_LEASES, 0o640, 'analyst', 'analyst', 'Mar 12 08:50'),
+    '/var/lib': dir(),
+    '/var/lib/dhcp': dir(),
+    '/var/lib/dhcp/dhclient.leases': file(DHCLIENT_LEASES, 0o644, 'root', 'root', 'Mar 12 08:05'),
     '/home/analyst/downloads': dir(0o750, 'analyst', 'analyst', 'Mar 11 10:00'),
     '/home/analyst/downloads/pos-update.bin': file(POS_UPDATE, 0o644, 'analyst', 'analyst', 'Mar 11 10:00'),
     '/home/analyst/downloads/pos-update.bin.sha256': file(sha256Hex(POS_UPDATE) + '  pos-update.bin\n', 0o644, 'analyst', 'analyst', 'Mar 11 10:00'),
@@ -368,6 +406,7 @@ const DNS = {
   'vpn.tundemart.example': { A: ['192.0.2.40'] },
   'staging-old.tundemart.example': { A: ['192.0.2.30'] },
   '_dmarc.tundemart.example': { TXT: ['"v=DMARC1; p=reject; rua=mailto:dmarc@tundemart.example"'] },
+  'tundemart-staff-login.example': { A: ['203.0.113.80'] },
 };
 const PTR = { '10.10.0.21': 'shop.tundemart.internal.', '10.10.0.22': 'staging.tundemart.internal.', '10.10.0.31': 'db.tundemart.internal.', '10.10.0.41': 'files.tundemart.internal.', '10.10.0.50': 'pos.tundemart.internal.', '10.10.0.1': 'gw.tundemart.internal.', '10.10.0.5': 'lab-ws.tundemart.internal.' };
 const NAME_OF = { '10.10.0.21': 'shop.tundemart.internal', '10.10.0.22': 'staging.tundemart.internal', '10.10.0.31': 'db.tundemart.internal', '10.10.0.41': 'files.tundemart.internal', '10.10.0.50': 'pos.tundemart.internal', '10.10.0.1': 'gw.tundemart.internal', '10.10.0.5': 'lab-ws.tundemart.internal' };
@@ -413,6 +452,12 @@ const UFW_RULES = [
 ];
 
 const NOW = 'Thu Mar 12 09:15:42 WAT 2026';
+const TODO_TXT = `TODO (Chidi)
+[x] send the old database dump to the design agency for the new site
+[ ] stop this python server once they have downloaded it
+[ ] remove emeka's account (he left in January)
+[ ] move the database password out of .env
+`;
 const NOTE = 'lab: ';
 
 // ---------------------------------------------------------------------------------------------
@@ -1153,9 +1198,16 @@ const COMMANDS = {
     inet ${h.ip}/24 brd 10.10.0.255 scope global eth0
 `);
     }
-    if (['r', 'route'].includes(sub)) return result(`default via 10.10.0.1 dev eth0 proto static\n10.10.0.0/24 dev eth0 proto kernel scope link src ${h.ip}\n`);
+    if (['r', 'route'].includes(sub)) {
+      if (sh.host === 'lab') return result(`default via 10.10.0.1 dev eth0 proto dhcp src ${h.ip} metric 100\n10.10.0.0/24 dev eth0 proto kernel scope link src ${h.ip} metric 100\n`);
+      return result(`default via 10.10.0.1 dev eth0 proto static\n10.10.0.0/24 dev eth0 proto kernel scope link src ${h.ip}\n`);
+    }
     if (['n', 'neigh', 'neighbour', 'neighbor'].includes(sub)) {
-      return result(`10.10.0.1 dev eth0 lladdr 02:42:0a:0a:00:01 REACHABLE\n10.10.0.21 dev eth0 lladdr 02:42:0a:0a:00:15 REACHABLE\n10.10.0.31 dev eth0 lladdr 02:42:0a:0a:00:1f STALE\n`.split('\n').filter((l) => !l.startsWith(h.ip + ' ')).join('\n'));
+      const neigh = {
+        lab: ['10.10.0.1 dev eth0 lladdr 02:42:0a:0a:00:01 REACHABLE', '10.10.0.21 dev eth0 lladdr 02:42:0a:0a:00:15 REACHABLE', '10.10.0.31 dev eth0 lladdr 02:42:0a:0a:00:1f STALE'],
+        web01: ['10.10.0.1 dev eth0 lladdr 02:42:0a:0a:00:01 REACHABLE', '10.10.0.5 dev eth0 lladdr 02:42:0a:0a:00:05 REACHABLE', '10.10.0.9 dev eth0 lladdr 3c:22:fb:91:4e:07 REACHABLE', '10.10.0.31 dev eth0 lladdr 02:42:0a:0a:00:1f REACHABLE', '10.10.0.7 dev eth0 lladdr 8c:85:90:1a:2b:3c STALE'],
+      };
+      return result(neigh[sh.host].join('\n') + '\n');
     }
     return unsupported('this lab knows ip addr, ip route and ip neigh.');
   },
@@ -1215,6 +1267,17 @@ Registrant Country: NG
 Registrant Email: Redacted for privacy
 Name Server: ns1.dnshost.example
 Name Server: ns2.dnshost.example
+`);
+    }
+    if (q === 'tundemart-staff-login.example') {
+      return result(`Domain Name: tundemart-staff-login.example
+Registrar: Cheap Names Online
+Creation Date: 2026-03-09
+Registry Expiry Date: 2027-03-09
+Registrant Organization: Redacted for privacy
+Registrant Country: Redacted for privacy
+Name Server: ns1.cheap-names.example
+Name Server: ns2.cheap-names.example
 `);
     }
     if (/^(203\.0\.113|198\.51\.100|192\.0\.2)\.\d+$/.test(q)) {
@@ -1695,8 +1758,14 @@ function lookupTarget(sh, target, tool = 'ping') {
   }
   if (ip === '127.0.0.1' || ip === HOSTS[sh.host].ip) return { ip, self: true };
   if (/^192\.0\.2\./.test(ip)) {
-    if (PUBLIC_OK.has(name)) return { ip, public: true };
+    if (PUBLIC_OK.has(name)) {
+      if (tool === 'curl') return { ip, public: true };
+      return { block: result('', `${NOTE}${tool} refused: ${name} (${ip}) is outside 10.10.0.0/24, so scope.txt puts it out of scope for probing and scanning. Visiting the public website with curl, as any customer would, and looking up its public DNS records are fine.\n`, 1) };
+    }
     return { block: result('', `${NOTE}${tool} refused: ${name} is not listed in scope.txt. Note it in your report instead of testing it.\n`, 1) };
+  }
+  if (name === 'tundemart-staff-login.example') {
+    return { block: result('', `${NOTE}${tool} refused: ${name} (${ip}) is the phishing site from the text message, and it is out of scope. Never open or probe a phishing link from a work machine to see what happens: it can tell the attacker someone took the bait. Look it up with dig or whois instead, which only ask about the name.\n`, 1) };
   }
   if (!ip.startsWith('10.10.0.')) return { block: result('', `${NOTE}${tool} refused: ${name} is outside the lab network and out of scope.\n`, 1) };
   if (!IN_SCOPE.has(ip) && ip !== '10.10.0.5') {
@@ -1782,6 +1851,7 @@ function curlCmd({ sh, args }) {
     if (t.block) return result('', t.block.stderr.replace(/^ping/, 'curl'), 6);
     const res = httpResponse(sh, t, u, method);
     if (res.refused) return fail(`curl: (7) Failed to connect to ${u.host} port ${u.port} after 1 ms: Couldn't connect to server`, 7);
+    if (res.stop) return result('', NOTE + res.stop + '\n', 1);
     if (follow && res.status >= 300 && res.status < 400) {
       url = res.headers.find((h) => h[0] === 'Location')[1];
       continue;
@@ -1830,7 +1900,17 @@ function httpResponse(sh, t, u, method) {
     return mk(200, 'OK', [['Server', 'nginx'], ['Content-Type', 'text/html; charset=utf-8'], ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'], ['X-Content-Type-Options', 'nosniff']], '<!doctype html>\n<html><head><title>TundeMart</title></head><body><h1>TundeMart</h1><p>Shop online at our new site.</p></body></html>\n');
   }
   if (ip === '10.10.0.21' && u.port === 8080) {
-    return mk(200, 'OK', [['Server', 'SimpleHTTP/0.6 Python/3.10.12'], ['Content-Type', 'text/html; charset=utf-8']], '<!DOCTYPE HTML>\n<html><head><title>Directory listing for /</title></head><body>\n<h1>Directory listing for /</h1>\n<ul>\n<li><a href="todo.txt">todo.txt</a></li>\n<li><a href="db-dump-old.sql">db-dump-old.sql</a></li>\n</ul>\n</body></html>\n');
+    const simple = [['Server', 'SimpleHTTP/0.6 Python/3.10.12'], ['Content-Type', 'text/html; charset=utf-8']];
+    const file = u.path.replace(/^\/+/, '');
+    if (file === '' || file === 'index.html') {
+      return mk(200, 'OK', simple, '<!DOCTYPE HTML>\n<html><head><title>Directory listing for /</title></head><body>\n<h1>Directory listing for /</h1>\n<ul>\n<li><a href="todo.txt">todo.txt</a></li>\n<li><a href="db-dump-old.sql">db-dump-old.sql</a></li>\n</ul>\n</body></html>\n');
+    }
+    if (file === 'todo.txt') return mk(200, 'OK', [simple[0], ['Content-Type', 'text/plain']], TODO_TXT);
+    if (file === 'db-dump-old.sql') {
+      if (method === 'HEAD') return { status: 200, reason: 'OK', headers: [simple[0], date, ['Content-Type', 'application/sql'], ['Content-Length', '2483119']], body: '' };
+      return { stop: 'db-dump-old.sql is a copy of the shop database: customers\' names, phone numbers and delivery addresses. Your rules of engagement say to stop at personal data, so do not download it. Record that it is exposed to anyone on port 8080 and tell Zainab now, not at the end of the week.' };
+    }
+    return mk(404, 'File not found', simple, '<!DOCTYPE HTML>\n<html><head><title>Error response</title></head><body>\n<h1>Error response</h1>\n<p>Error code: 404</p>\n<p>Message: File not found.</p>\n</body></html>\n');
   }
   const ports = (PORTS[ip] || []).map((p) => p[0]);
   if (!ports.includes(u.port)) return { refused: true };
@@ -2015,4 +2095,4 @@ export function sha256Hex(text) {
 }
 
 /** The lab's data files, so lessons can hand the same evidence to Python with %% file blocks. */
-export const LAB_FILES = { 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV };
+export const LAB_FILES = { 'auth.log': AUTH_LOG, 'access.log': ACCESS_LOG, 'alerts.json': ALERTS_JSON, 'flows.csv': FLOWS_CSV, 'inventory.csv': INVENTORY_CSV, 'dns.log': DNS_LOG, 'dhcp-leases.csv': DHCP_LEASES };

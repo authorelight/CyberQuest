@@ -30,6 +30,8 @@ The cast:
 4. 09:09: they edit `/tmp/.cache/update.sh`, a world-writable script that a cron job runs as `www-data` every five minutes. Chidi wrote it as a cache cleaner; it now downloads and runs a program from `198.51.100.23`.
 5. 09:10 onwards: the server talks to `198.51.100.23` (port 80, then port 4444) and sends out about 48 KB.
 
+**A side thread, the day before.** On Wednesday 11 March a phishing text reached Chidi (`evidence/suspicious-sms.txt`). He forwarded it to the staff group chat at 15:14 as a warning, link and all. The router's DNS log (`evidence/dns.log`) shows the shared **dispatch tablet** (`10.10.0.14`, found through `evidence/dhcp-leases.csv`) looking up `tundemart-staff-login.example` at 15:20 and 16:05. The domain was registered on 9 March. Nobody yet knows whether a password was typed: Module 11 (passwords and MFA) and Module 14 (incident response) close this thread with password resets, MFA and a DNS block. Lesson point: warn with defanged links (`hxxp://tundemart-staff-login[.]example`).
+
 The weaknesses behind it, and others the learner finds on the way: an exposed `.env`, an SQL error on the product API, reflected input on `/search`, a former employee's live account, SSH open to the whole internet and allowing root and passwords, a world-writable cron script and backup script, MySQL and a forgotten Python web server open to everyone, outdated packages, old TLS versions, missing security headers and weak cookie flags. The **staging** server (`10.10.0.22`) is the "good" copy: hardened headers, safe cookies, input validation. Learners compare the two.
 
 ## 3. The lab
@@ -47,7 +49,7 @@ Every line is a suggested command (the first is typed in for the learner; each b
 
 | Machine | Address | What is there |
 | --- | --- | --- |
-| `lab-ws` (start here) | `10.10.0.5` | `~/scope.txt`, `~/roe.txt`, `~/notes.txt`, `~/evidence/` (`auth.log`, `access.log`, `alerts.json`, `flows.csv`, `inventory.csv`, `ct-search.txt`, `suspicious-sms.txt`), `~/downloads/` (`pos-update.bin`, its `.sha256`, and a tampered `pos-update-mirror.bin`) |
+| `lab-ws` (start here) | `10.10.0.5` | `~/scope.txt`, `~/roe.txt`, `~/notes.txt`, `~/evidence/` (`auth.log`, `access.log`, `alerts.json`, `flows.csv`, `inventory.csv`, `ct-search.txt`, `suspicious-sms.txt`, `dns.log`, `dhcp-leases.csv`), `/var/lib/dhcp/dhclient.leases`, `~/downloads/` (`pos-update.bin`, its `.sha256`, and a tampered `pos-update-mirror.bin`) |
 | `web01` / `shop.tundemart.internal` | `10.10.0.21` | The shop server. Reach it with `ssh web01`, leave with `exit`. Planted findings: see section 2. `sudo` is allowed for `ufw`, `tcpdump` and `systemctl status` only. |
 | `staging.tundemart.internal` | `10.10.0.22` | Hardened copy of the shop (for `curl`, `nmap`) |
 | `db.tundemart.internal` | `10.10.0.31` | Database server (ports 22 and 3306) |
